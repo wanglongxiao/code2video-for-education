@@ -1,9 +1,12 @@
 /* Deterministic dimensional teaching worlds; no external media or services. */
 import * as THREE from "/three.mjs";
 import {buildMath} from "/mathematics.mjs";
+import {digestiveModel} from "/digestion.mjs";
+import {articulation, presenterRig} from "/presenter.mjs";
 
 let cfg, renderer, scene, camera, output, ctx, active = -1, updateWorld, modelState;
 let cast = [], places = [], beat = null;
+let presenters = [];
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const clamp = x => Math.min(1, Math.max(0, x));
 const ease = x => { const a = clamp(x); return a * a * (3 - 2 * a); };
@@ -103,8 +106,9 @@ function base(space = false) {
     }
   });
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(space ? "#02070f" : "#a3aaa8");
-  if (!space) scene.fog = new THREE.FogExp2("#a3aaa8", .013);
+  const ambient = ({warm:"#e6c99f",cool:"#a4c2d2",neutral:"#bfbdaf"})[cfg.options.tone] || "#bfbdaf";
+  scene.background = new THREE.Color(space ? "#02070f" : ambient);
+  if (!space) scene.fog = new THREE.FogExp2(ambient, .013);
   scene.add(new THREE.HemisphereLight(space ? "#b0ddff" : "#e2edff", "#363028", space ? 1.2 : 1.7));
   const sun = new THREE.DirectionalLight("#fff0d4", space ? 4.3 : 3.5);
   sun.position.set(-7, 13, 6); sun.castShadow = true;
@@ -115,11 +119,11 @@ function base(space = false) {
   camera = new THREE.PerspectiveCamera(38, cfg.width / cfg.height, .1, 160);
   if (!space) {
     const floor = mesh(new THREE.PlaneGeometry(200, 200),
-      material("#b0b4ad", .93, 0, texture("concrete")), [0, -.13, 0]);
+      material(cfg.options.tone==="warm"?"#dbbe91":"#b0b4ad", .93, 0, texture("concrete")), [0, -.13, 0]);
     floor.rotation.x = -Math.PI / 2;
-    floor.material.map.repeat.set(12, 12);
+    floor.material.map?.repeat.set(12, 12);
     if (places.length) {
-      floor.material.map.dispose(); floor.material.dispose();
+      floor.material.map?.dispose(); floor.material.dispose();
       floor.material = new THREE.ShadowMaterial({opacity: .24});
       floor.castShadow = false;
     }
@@ -171,7 +175,15 @@ function geometry(index) {
   // Other leg lengths use three continuous extruded squares with exact sides.
   const integers = [a, b, c].every(n => Math.abs(n - Math.round(n)) < 1e-7 && n <= 12);
   function tile(x, z, color, edge = 1) {
-    const cube = mesh(new THREE.BoxGeometry(edge * .965, .18, edge * .965),
+    let solid = new THREE.BoxGeometry(edge * .965, .18, edge * .965);
+    if(cfg.options.style==="pixar") {
+      const outline=new THREE.Shape(), r=edge*.445;
+      outline.moveTo(-r,-r);outline.lineTo(r,-r);outline.lineTo(r,r);outline.lineTo(-r,r);outline.closePath();
+      solid.dispose(); solid=new THREE.ExtrudeGeometry(outline,{depth:.12,bevelEnabled:true,
+        bevelThickness:.043,bevelSize:Math.min(edge*.035,.05),bevelSegments:3});
+      solid.translate(0,0,-.06);solid.rotateX(-Math.PI/2);
+    }
+    const cube = mesh(solid,
       material(color, .4, .18, stone), [x, .19, z], group);
     tiles.push({cube, from: V(x, .19, z)}); return cube;
   }
@@ -195,7 +207,9 @@ function geometry(index) {
     [stage ? `b² = ${b * b}` : `b = ${b}`, [b / 2, .9, stage ? -b / 2 : -.4]],
     [stage >= 3 ? `c = ${Number(c.toFixed(3))}` : "c", [b / 2 + 1.3, 1.0, a / 2 + 1.5]],
   ];
-  labels.forEach(([text, at]) => label(text, .69, "#ffffff", group).position.set(...at));
+  const signs=labels.map(([text, at])=>{
+    const sign=label(text,.64,"#ffffff",group);sign.position.set(...at);return sign;
+  });
   const cursor = mesh(new THREE.SphereGeometry(.1, 20, 12), material("#fff1c0", .13, .7), [0, 0, 0], group);
   const tcenter = stage === 0 ? V(b * scale / 3, 0, a * scale / 3) :
     V(scale * 1.3, 0, scale * (stage < 3 ? 2.25 : 1.55));
@@ -205,7 +219,7 @@ function geometry(index) {
     cursor.position.copy(V(...points[edge]).lerp(V(...points[(edge + 1) % 3]), f));
     for (let i = 0; i < tiles.length; i++) {
       const {cube, from} = tiles[i];
-      const amount = ease((p - i / Math.max(1, tiles.length) * .16) / .50);
+      const amount = stage>3 ? 1 : ease((p - i / Math.max(1, tiles.length) * .16) / .50);
       cube.visible = stage > 0;
       if (stage > 0 && stage < 3) cube.scale.y = .05 + .95 * amount;
       if (stage >= 3 && integers) {
@@ -215,6 +229,16 @@ function geometry(index) {
       }
     }
     frameCamera(cfg.shots[index], p, tcenter, radius, "geometry");
+    if(stage>=3) for(const sign of signs.slice(0,2))sign.visible=stage===3 && p<.18;
+    if(cfg.width>=cfg.height){
+      const aim=stage===0?V(b*scale*.48,.2,a*scale*.48):V(1.75*scale,0,1.65*scale);
+      const r=stage===0?8.1:(stage>2?21.5:20.0);
+      const lift=cfg.shots[index]==="overhead"?1.28:stage===0?.95:1.02;
+      const turn=(p-.5)*.10+(cfg.shots[index]==="detail"?-.14:.06);
+      camera.position.copy(aim).add(V(r*Math.sin(turn)*.67,r*lift,r*.67*Math.cos(turn)));
+      camera.lookAt(aim);camera.updateMatrixWorld();
+      camera.setViewOffset(cfg.width,cfg.height,presenters.length?-cfg.width*.105:0,cfg.height*.035,cfg.width,cfg.height);
+    }
     return {model: "geometry", a, b, c, area_a: a * a, area_b: b * b, area_c: c * c,
       transfer_fraction: stage >= 3 ? ease(p / .50) : 0, tile_count: tiles.length,
       camera: camera.position.toArray()};
@@ -310,17 +334,18 @@ function tectonics(index) {
   const water = mesh(new THREE.BoxGeometry(1, .06, 7.46),
     new THREE.MeshPhysicalMaterial({color: "#3b829e", metalness: .12, roughness: .25,
       transparent: true, opacity: .90}), [-.6, 2.34, 0], group);
-  const india = label(cfg.lesson.language === "zh" ? "印度大陆" : "India", .85);
-  const eurasia = label(cfg.lesson.language === "zh" ? "欧亚大陆" : "Eurasia", .85);
-  const highland = label(cfg.lesson.language === "zh" ? "青藏高原" : "Tibetan Plateau", .92);
-  const ridge = label(cfg.lesson.language === "zh" ? "喜马拉雅山脉" : "Himalaya", .85);
+  const local=name=>cfg.labels?.[name]||name;
+  const india = label(local("India"), .85);
+  const eurasia = label(local("Eurasia"), .85);
+  const highland = label(local("Tibetan Plateau"), .92);
+  const ridge = label(local("Himalaya"), .85);
   const thrust = arrow([-6, 2.65, 4.2], [-3.4, 2.65, 4.2], "#d28a48", 1.3);
   const underG = new THREE.BufferGeometry();
   underG.setAttribute("position", new THREE.Float32BufferAttribute(new Array(12).fill(0), 3));
   underG.setIndex([0, 1, 2, 0, 2, 3]);
   const under = mesh(underG, new THREE.MeshStandardMaterial({color: "#a99069",
     roughness: .92, side: THREE.DoubleSide}));
-  const underLabel = label(cfg.lesson.language === "zh" ? "向下推进" : "Underthrusting", .82);
+  const underLabel = label(local("Underthrusting"), .82);
   const color = new THREE.Color(), top = g.attributes.position, cs = g.attributes.color, sides = sideG.attributes.position;
   return p => {
     const action = ease((p - .10) / .70), uplift = index === 0 ? 0 :
@@ -495,6 +520,13 @@ function processWorld(index) {
   };
 }
 function chunks(text) {
+  if(/[\u3000-\u9fff]/u.test(text)){
+    const pieces=text.match(/[^\u3002\uff01\uff1f\uff1b\u3001\uff0c]+[\u3002\uff01\uff1f\uff1b\u3001\uff0c]?/gu)||[text];
+    const lines=[];let line="";
+    for(const phrase of pieces){if(line && (line.length+phrase.length>34||/[\u3002\uff01\uff1f]$/u.test(line))){
+      lines.push(line);line="";}line+=phrase;}
+    if(line)lines.push(line);return lines;
+  }
   const limit = /[\u3000-\u9fff]/u.test(text) ? 40 : 92;
   const tokens = /[\u3000-\u9fff]/u.test(text) ? [...text] : text.split(/(?<=\s)/u);
   const parts = []; let current = "";
@@ -525,8 +557,7 @@ function overlay(index, elapsed, duration) {
   ctx.textAlign = "left"; ctx.fillStyle = "#f4eee2";
   ctx.font = `500 ${29 * factor}px Arial, "Hiragino Sans GB", sans-serif`;
   ctx.fillText(content.title, 42 * factor, 57 * factor, w - 84 * factor);
-  const note = cfg.lesson.language === "zh" ? "三维示意 · 比例与时间经调整" :
-    cfg.lesson.language === "ja" ? "立体モデル・模式図" : "3D model · schematic scale";
+  const note = cfg.labels?.model_note || "3D model · schematic scale";
   ctx.font = `400 ${15 * factor}px Arial, "Hiragino Sans GB", sans-serif`;
   ctx.fillStyle = "#d2d6d7"; ctx.fillText(note, 44 * factor, 85 * factor);
   if (content.equation) {
@@ -550,6 +581,8 @@ window.setupWorld = async spec => {
     const image = new Image(); image.src = data; await image.decode(); return image;
   }
   cast = await Promise.all((spec.media?.characters || []).map(load));
+  presenters = (spec.media?.mouths || []).map((marks,i)=>presenterRig(cast[i],marks,
+    Math.min(spec.width*.265,spec.height*.42*cast[i].width/cast[i].height)));
   places = await Promise.all((spec.media?.backgrounds || []).map(load));
   renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true, alpha: !!places.length,
     powerPreference: "high-performance"});
@@ -570,7 +603,8 @@ window.frameAt = t => {
       content.demonstration ? "objects" : content.visual === "triangle" ? "geometry" :
       ["text", "solution_steps", "diagram"].includes(content.visual) ? "concept" :
       ["continental_drift", "oxidation"].includes(content.visual) ? "process" : "mathematics";
-    updateWorld = ({geometry, gravitation, tectonics, objects, concept, mathematics,
+    const digestion=i=>{base();return digestiveModel(THREE,scene,camera,cfg,i)};
+    updateWorld = ({geometry, gravitation, tectonics, objects, concept, mathematics,digestion,
       process: processWorld})[route](index);
   }
   const p = clamp((elapsed - .35) / Math.max(.1, duration - .8));
@@ -590,11 +624,13 @@ window.frameAt = t => {
     ctx.drawImage(image,(w-image.width*scale)/2,(h-image.height*scale)/2,image.width*scale,image.height*scale);
   }
   renderer.render(scene, camera); ctx.drawImage(renderer.domElement, 0, 0);
+  const pose=articulation(cfg.media?.voice,index,t), opening=pose.open;
   if (cast.length) {
-    const image = cast[index % cast.length], scale = Math.min(w*.21/image.width,h*.39/image.height);
+    const slot=index % cast.length, image=cast[slot], rig=presenters[slot];
+    const scale = Math.min(w*(rig ? .265 : .21)/image.width,h*(rig ? .42 : .39)/image.height);
     const cw=image.width*scale,ch=image.height*scale,x=w*.035,y=h*.72-ch;
     ctx.save(); ctx.shadowColor="rgba(0,0,0,.32)"; ctx.shadowBlur=h*.009;
-    ctx.shadowOffsetY=h*.006;ctx.drawImage(image,x,y+Math.sin(t*2)*h*.003,cw,ch);ctx.restore();
+    ctx.shadowOffsetY=h*.006;ctx.drawImage(rig?rig(opening,pose.width):image,x,y+(rig?0:Math.sin(t*2)*h*.003),cw,ch);ctx.restore();
   }
   if (beat) {
     ctx.save(); ctx.globalCompositeOperation="soft-light"; ctx.fillStyle=beat.color;
@@ -603,8 +639,15 @@ window.frameAt = t => {
     ctx.fillStyle=`rgba(12,15,18,${.24*d})`;ctx.fillRect(0,0,w,h);
   }
   overlay(index, elapsed, duration);
+  if(cfg.world==="digestion")for(const l of modelState.labels){
+    const s=h/720;ctx.save();ctx.font=`600 ${21*s}px Arial,sans-serif`;ctx.textAlign=l.side>0?"left":"right";
+    const tx=l.x*w+l.side*6*s,tw=ctx.measureText(l.name).width;
+    ctx.fillStyle="#143641";ctx.fillRect(l.side>0?tx-3*s:tx-tw-3*s,l.y*h-15*s,tw+6*s,27*s);
+    ctx.fillStyle="#fff3d4";ctx.fillText(l.name,tx,l.y*h+5*s);ctx.restore();
+  }
   return {jpeg: output.toDataURL("image/jpeg", .94).split(",")[1],
     state: {scene: index, shot: renderedShot, reference_beat: bi,
-      character: cast.length ? index % cast.length : null,
+      character: cast.length ? index % cast.length : null, mouth_open: Math.round(opening*1000)/1000,
+      viseme:pose.shape,
       background: places.length ? index % places.length : null, ...modelState}};
 };

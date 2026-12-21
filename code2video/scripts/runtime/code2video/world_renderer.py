@@ -50,9 +50,16 @@ def render_world(prepared, root, output_root):
                "width": width, "height": height, "output": str(directory),
                "dependencies": str(dependencies), "browser": browser}
     request_path = diagnostics / "render-input.json"
+    from .locale_data import catalog
+    request["labels"] = catalog().get(lesson.language, {}).get("labels", {})
     if prepared.get("production_media"):
         from .visuals.uploads import render_media
         request["media"] = render_media(root, prepared["production_media"])
+        cast = prepared["production_media"]["characters"]
+        if any("mouth" in actor for actor in cast):
+            from .visuals.presenter import landmark_triplet, speech_motion
+            request["media"]["mouths"] = [landmark_triplet(actor["mouth"], actor["size"]) for actor in cast]
+            request["media"]["voice"] = speech_motion(prepared, root, aligned=True)
     request_path.write_text(json.dumps(request, ensure_ascii=False))
     encode_start = time.monotonic()
     try:

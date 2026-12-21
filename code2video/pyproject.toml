@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "code2video-skill"
-version = "0.7.0"
+version = "0.10.0"
 description = "Portable teaching and solution video Skill for any academic subject"
 requires-python = ">=3.11"
 dependencies = [
@@ -24,4 +24,4 @@ where = ["scripts/runtime"]
 include = ["code2video*"]
 
 [tool.setuptools.package-data]
-code2video = ["native/*.swift", "web/*.mjs"]
+code2video = ["web/*.mjs", "locales.json"]

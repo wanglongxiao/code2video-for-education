@@ -57,6 +57,7 @@ def coverage(lesson):
         "mathematics": ("wide", "detail", "overhead"),
         "process": ("wide", "detail", "overhead"),
         "mixed": ("wide", "detail", "overhead"),
+        "digestion": ("wide","detail","section"),
     }
     choices = defaults.get(world, ("wide",))
     return [scene.shot if scene.shot != "auto" else choices[i % len(choices)]

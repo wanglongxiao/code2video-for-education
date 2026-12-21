@@ -1,0 +1,64 @@
+# Make an uploaded character speak
+
+Treat “use this person to explain” as a speaking role. With the host's image
+viewer or authorized vision capability, inspect the upright original image.
+Choose the left corner, center and right corner of the **resting lip seam** in
+image order. Divide each x by image width and y by image height, including
+transparent padding. Do this once per portrait; do not ask the user to mark
+points the host can see. Do not guess a fixed fraction of face or image height.
+If the mouth is too small, obscured, wide open or seen in profile, request a
+larger front-facing resting portrait. Accurate registration matters more than
+matching every phoneme for this local technique.
+
+```bash
+# Coordinates illustrate the format; measure the actual portrait.
+code2video generate --live --backend harness --topic "Pythagorean theorem" \
+  --level middle --presenter-image guide.png --presenter-voice masculine \
+  --speaker-mouth '0.39,0.58;0.50,0.60;0.61,0.58'
+```
+
+Complete preflight with the same provider, sound and runtime settings. A
+speaking presenter needs a usable provider voice or verified cached audio and
+[Rhubarb Lip Sync](https://github.com/DanielSWolf/rhubarb-lip-sync/releases).
+Install the host-compatible executable with its accompanying resources on PATH
+or set `CODE2VIDEO_RHUBARB` to the executable. Check the runtime and installation
+policy before setup. Non-speaking lessons do not need the aligner. Each landmark set is saved
+with its normalized texture and source hash. The host can inspect the cast
+record via `plan` before allocating any speech jobs. Repeat both flags in
+matching order to rotate narrators by scene. `--character-image` remains the
+decorative role; supplying `--speaker-mouth` for every character promotes
+that cast to narrators. Backgrounds, reference clips and reviewed lessons
+remain compatible with the spatial route.
+
+Resolve one casting brief per presenter first: `masculine`, `feminine` or
+`neutral`. This is a requested performance, not a determination of a person's
+gender. Prefer user directions or fictional character metadata. A host can
+inspect a fictional design and choose a matching performance. Clarify ambiguous
+or real-person cases if the voice is unspecified. Never infer it from a
+filename or classify a real person's identity from their features.
+
+Native Seed Speech includes a small [published voice catalog](https://docs.byteplus.com/en/docs/byteplusvoice/voicelist).
+For other languages or services, pass `--voice-catalog voices.json` with the
+selected service's actual metadata, for example
+`[{"id":"provider-voice-id","voice":"neutral","languages":["en"],"resource":"seed-tts-2.0"}]`.
+Do not use this example ID. A named voice must match both the requested
+presentation and language. Preflight blocks unreviewed or incompatible casts.
+Providers offering model audio without named speakers receive a performance
+instruction; validate the resulting timbre before delivery. This is not a
+verified speaker identity. Cache keys include the selected voice or direction.
+
+For English the recognizer uses the exact lesson transcript as a dialogue hint.
+Other languages use the language-independent phonetic recognizer on the exact
+provider audio, aligning closed, open and rounded mouth poses with smooth
+transitions. It also analyzes the speech waveform locally. It
+tapers the onset and release, reduces jaw opening for brighter consonants,
+and interpolates the motion at the output frame rate. It deforms only a small
+patch of the original lip texture. The face stays still between phrases;
+sound off keeps the original resting mouth. This is approximate timed viseme
+animation, not a guarantee of phoneme-perfect articulation or head rotation.
+
+Review at the intended display size. Check that both corners stay anchored,
+the lips open on voiced syllables, return to rest during pauses, and stop at
+the narration boundary. Inspect the MP4 with sound and compare decoded
+frames, not just `mouth_open` in renderer telemetry. If placement is wrong,
+correct the three points on the same source and reuse the cached narration.

@@ -82,9 +82,7 @@ preflight event to stderr so their existing stdout formats stay usable.
   require the corresponding provider capability when the input is not curated.
 - A new board illustration requires image generation; verified artwork reuse
   does not. Recheck the route if planning selects a different presentation.
-- New narrated media requires a confirmed TTS route. Explicit local macOS
-  synthesis uses the platform implementation; its voice and working synthesis
-  are checked by the speech runtime. A prepared render uses its saved assets.
+- New narrated media requires a confirmed TTS route. A prepared render uses its saved assets.
 - Missing required tools always stop generation. Where installation is
   permitted, follow `references/installation.md` and rerun the check. Where
   policy forbids installation, use a host with the dependency preinstalled.

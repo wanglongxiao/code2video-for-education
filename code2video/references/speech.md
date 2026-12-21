@@ -3,8 +3,7 @@
 Default `speech_provider=auto` uses Seed Speech when the selected resource and
 voice cover the language, and `seed-audio-1.5` otherwise. This rule applies to
 every operating system. `--speech-provider seed-speech` forces coverage checking;
-`seed-audio` selects model audio explicitly; `macos` is an explicit local override.
-The legacy Computer Use flag no longer changes automatic speech selection.
+`seed-audio` selects model audio explicitly. Operating-system speech is not supported.
 Sound off makes no speech requests.
 
 ## Coverage
@@ -57,10 +56,6 @@ An explicit caller voice takes precedence and can narrow coverage.
 Set `seed-speech` or `openai` to choose the protocol explicitly.
 Use the harness for connected tools or another wire protocol. Direct Seed Audio
 uses `/contents/generations` and measures the downloaded WAV response.
-
-Explicit macOS mode compiles the bundled AVSpeechSynthesizer bridge and selects
-a matching installed locale. It never opens a window or substitutes another
-language. Missing voices fail. No external tokens are used for local synthesis.
 
 ## Complete narration and bounded gaps
 

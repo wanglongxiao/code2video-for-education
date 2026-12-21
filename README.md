@@ -18,30 +18,45 @@ The goal is to make video lessons easy to create across ages and subjects, with 
 >
 > Use code2video to solve the attached PDF problem. Show each step and verify the answer. Make a 90-second, 9:16 video in Spanish.
 
+> Use the attached illustrated presenter to explain the human digestive system in English. Give the character a friendly masculine voice. Follow a bite of toast from mouth to anus, and show separately where bile and pancreatic enzymes enter the small intestine. Deliver a 720p video with captions.
+
 **Aim for about 3–4 minutes for a typical short lesson after setup.** That is a planning target, not a guarantee or measured average. Model response times, first-run installs, provider queues, video length, resolution, and complexity all affect the result.
 
 ## What it supports
 
 | Setting | Supported values | If omitted |
 | --- | --- | --- |
-| Teaching input | Topic prompt, written question, UTF-8 text file, text or scanned PDF, question image, or reviewed Lesson JSON | Supply a topic or question for your own lesson; the CLI can run a built-in sample |
+| Teaching input | Topic, written question, UTF-8 TXT/MD, unlocked text or scanned PDF, PNG/JPEG/WebP question image, or reviewed Lesson JSON | Supply a topic or question for your own lesson; the CLI can run a built-in sample |
 | Audience | Preschool, elementary, middle school, university, graduate | Elementary |
 | Subject and difficulty | Subject inferred from input or set explicitly; easy, standard, advanced | Inferred subject; standard difficulty |
 | Duration | 30–300 seconds, or `auto` | Measured narration plus short transitions; 60 seconds if sound is off |
-| Style | Cartoon, Pixar-style (`pixar`), 2D comic, realistic, `auto` | Realistic |
+| Style | Cartoon, Pixar-style (`pixar`), 2D comic, realistic, `auto` | Pixar-style |
 | Color tone | Warm, cool, neutral, `auto` | Warm |
-| Aspect ratio | 1:1, 1:2, 2:1, 4:3, 3:4, 16:9, 9:16, 3:2, 2:3, 21:9, 9:21 | 4:3 |
-| Resolution | 360p, 480p, 720p, 1080p, 2K, 4K; measured on the short edge | 720p (960 × 720 at 4:3) |
+| Aspect ratio | 1:1, 1:2, 2:1, 4:3, 3:4, 16:9, 9:16, 3:2, 2:3, 21:9, 9:21 | 16:9 |
+| Resolution | 360p, 480p, 720p, 1080p, 2K, 4K; measured on the short edge | 720p (1280 × 720 at 16:9) |
 | Frame rate | 12–60 fps through the options JSON | 24 fps |
-| Narration | On or off; use a compatible host tool, API, or explicitly selected macOS voice | On |
+| Narration | On or off; use Seed Speech or Seed Audio through the host or API | On |
 | Language | 29 language options; voice access varies by provider | English |
 | Output | H.264 MP4, SRT captions, previews, and a manifest | Generated in a new output folder |
+
+Omitting style and tone gives Pixar-style and warm at every level. **Explicit `auto`** uses Pixar-style/warm for preschool or elementary, comic/neutral for middle school, and realistic/cool for university, graduate, or advanced difficulty. The default presentation is a subject-specific spatial demonstration; ask for `board` to use board instruction. There is no default uploaded presenter, background, or reference clip. For longer PDFs, select 1–4 pages (`--pages`) or identify them with a text query (`--query`).
+
+The host selects coding and image models. Fallback names are `dola-seed-evolving` with low reasoning effort and `dola-seedream-5-0-flash-26091` for images; they require actual access. Narration uses Seed Speech for supported language/voice combinations and `seed-audio-1.5` otherwise. With no presenter, ordinary Seed Speech uses the configured voice or `zh_female_vv_uranus_bigtts`. With a speaking presenter, a compatible casting brief is required; there is no universal default voice. System voices are not used. Narrated lessons are checked for silence longer than three seconds.
 
 **Languages:** Chinese (`zh`), Japanese (`ja`), Korean (`ko`), Thai (`th`), Indonesian (`id`), Vietnamese (`vi`), Malay (`ms`), Filipino (`fil`), English (`en`), German (`de`), French (`fr`), Brazilian Portuguese (`pt-BR`), European Portuguese (`pt-PT`), Spanish (`es`), Italian (`it`), Russian (`ru`), Dutch (`nl`), Polish (`pl`), Turkish (`tr`), Swedish (`sv`), Finnish (`fi`), Danish (`da`), Norwegian (`no`), Czech (`cs`), Hungarian (`hu`), Greek (`el`), Romanian (`ro`), Arabic (`ar`), and Hindi (`hi`). Available voices, fonts, and language quality depend on the host.
 
 **Optional production media:** Add PNG, JPEG, or WebP character and background images (up to eight per role). A 0.5–300 second MP4, MOV, MKV, WebM, or AVI reference clip can guide palette and editing rhythm. To reuse its narrative structure, ask the assistant to review the storyboard and write a new lesson that follows the same beats. The original footage and audio are not inserted into the lesson.
 
 ## Run on your own host
+
+For a **speaking presenter**, attach a front-facing portrait with a visible,
+resting mouth and say “use this character to explain the lesson.” The host
+marks its lip seam and chooses a voice direction before synthesis. Supply
+`--presenter-voice masculine`, `feminine` or `neutral` per speaker. The
+selected voice must support the lesson language; an incompatible default is
+not silently reused. Install Rhubarb Lip Sync for voiced portraits.
+Mouth shapes follow the final narration and return to rest in pauses without another model call. English alignment also uses the lesson transcript. See `references/presenter.md`
+inside the Skill for the CLI flags and supported poses.
 
 Python 3.11+, FFmpeg, and ffprobe are required. Spatial rendering also uses Node.js 20+, Chrome or Chromium, and the supplied dependency setup. Imported Skills can use connected host tools or compatible APIs; the ZIP does not include an account or model access. Uploaded diagrams and scanned PDFs may also need vision. For a curated silent lesson, no image model, coding model, or TTS call is required.
 

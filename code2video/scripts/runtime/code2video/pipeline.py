@@ -118,7 +118,7 @@ def reusable_artwork(manifest, lesson, options, root):
     return selected, placement.model_dump()
 
 
-def prepare(lesson: Lesson, options: VideoOptions, cache: MediaCache, layout=None, reuse=None):
+def prepare(lesson: Lesson, options: VideoOptions, cache: MediaCache, layout=None, reuse=None, cast=None):
     started = time.monotonic()
     options = options.resolved()
     from .visuals.worlds import resolve_world, coverage
@@ -138,31 +138,20 @@ def prepare(lesson: Lesson, options: VideoOptions, cache: MediaCache, layout=Non
         if layout is not None and layout != measured_layout:
             raise ValueError("Reused artwork carries its measured layout; omit a different --layout.")
         layout = measured_layout
-    local_speech, voice, fallback = None, None, None
+    fallback = None
     engine = "off"
     if options.sound == "on":
-        from .speech import MacSpeech, choose_voice, select_engine
-        engine = select_engine(options, settings=cache.service.settings)
+        from .speech import select_engine
+        engine = cast[0]["engine"] if cast else select_engine(options, settings=cache.service.settings)
         if engine == "seed-audio" and options.speech_provider == "auto":
             fallback = f"{options.language} is outside the declared Seed Speech resource/voice coverage."
-        if engine == "macos":
-            try:
-                local_speech = MacSpeech(cache.service.settings)
-                voice = choose_voice(local_speech.voices, options.language, options.local_voice)
-                if voice is None:
-                    raise ValueError(f"No installed macOS voice for {options.language}.")
-            except (ValueError, RuntimeError) as error:
-                if options.speech_provider == "macos":
-                    raise
-                fallback = str(error)
-                engine, local_speech = "seed-speech", None
     if engine == "seed-speech":
         legacy_speech = getattr(cache.service.settings, "backend", "byteplus") == "byteplus"
         configured = cache.service.settings.get("SPEECH_TTS_SPEAKER")
-        speaker = options.speaker or configured
+        speaker = cast[0]["speaker"] if cast else options.speaker or configured
         if not speaker:
             raise ValueError("Configure a Seed-Speech speaker before generation.")
-        if legacy_speech and (speaker != configured or
+        if legacy_speech and ((cast and any(r["speaker"] != configured for r in cast)) or speaker != configured or
                               options.resource != cache.service.settings.get("SPEECH_TTS_RESOURCE_ID")):
             raise ValueError("Pipeline speaker/resource must match this service's explicit configuration.")
     else:
@@ -173,10 +162,7 @@ def prepare(lesson: Lesson, options: VideoOptions, cache: MediaCache, layout=Non
             identity=provider_identity(cache.service, "image")) for shot in ([] if world else required_shots(lesson))
             if shot not in reused}
         speech_futures = []
-        if engine == "macos":
-            speech_futures = [workers.submit(local_speech.get, scene.narration, voice)
-                              for scene in lesson.scenes]
-        elif engine == "seed-speech":
+        if engine == "seed-speech":
             from .speech import SEED_LOCALES
             identity = {"speaker": speaker, "resource": options.resource,
                         "model": cache.service.settings.get("CODE2VIDEO_TTS_MODEL"),
@@ -190,9 +176,10 @@ def prepare(lesson: Lesson, options: VideoOptions, cache: MediaCache, layout=Non
                         "language": options.language}
             speech_options = {"language": SEED_LOCALES.get(options.language, options.language),
                               "speaker": speaker, "resource": options.resource}
-            speech_futures = [workers.submit(cache.get, "speech.tts", scene.narration,
-                              options=speech_options, identity=identity)
-                              for scene in lesson.scenes]
+            for i,scene in enumerate(lesson.scenes):
+                chosen=cast[i%len(cast)]["speaker"] if cast else speaker
+                speech_futures.append(workers.submit(cache.get,"speech.tts",scene.narration,
+                    options={**speech_options,"speaker":chosen},identity={**identity,"speaker":chosen}))
         elif engine == "seed-audio":
             identity = {"model": cache.service.settings.get("AUDIO_ENDPOINT"),
                         "backend": getattr(cache.service.settings, "backend", "byteplus"),
@@ -202,10 +189,13 @@ def prepare(lesson: Lesson, options: VideoOptions, cache: MediaCache, layout=Non
                         "language": options.language}
             speech_futures = [workers.submit(cache.get, "modelark.audio",
                 f"Read the following text verbatim in {LANGUAGES[options.language]}. "
+                + (f"Use a {cast[i%len(cast)]['voice']} teaching voice. " if cast else "")
+                +
                 "Use clear teaching narration only, without music, sound effects or added words.\n"
-                + scene.narration, identity=identity) for scene in lesson.scenes]
+                + scene.narration, identity=identity) for i,scene in enumerate(lesson.scenes)]
         artwork = {**reused, **{shot: future.result() for shot, future in image_futures.items()}}
-        speech = [future.result() for future in speech_futures]
+        speech = [{**future.result(), **({"casting":cast[i%len(cast)]} if cast else {})}
+                  for i,future in enumerate(speech_futures)]
     durations = [asset["measurements"]["duration_seconds"] for asset in speech] if speech else [0] * len(lesson.scenes)
     timeline = build_timeline(durations, options.duration, options.fps)
     requested_duration = options.duration

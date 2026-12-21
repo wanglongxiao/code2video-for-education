@@ -6,28 +6,26 @@
 | subject | any short subject name, auto | infer from input |
 | difficulty | easy, standard, advanced | standard |
 | tone | warm (default), cool, neutral, auto | warm for elementary; cool for university/advanced; neutral otherwise |
-| style | cartoon, pixar, comic, realistic (default), auto | pixar for elementary; realistic for university/advanced; comic otherwise |
+| style | cartoon, pixar (default), comic, realistic, auto | pixar for elementary; realistic for university/advanced; comic otherwise |
 | duration | 30 through 300 seconds, auto | measured narration plus short transitions; 60 seconds with sound off |
-| ratio | 1:1, 1:2, 2:1, 4:3, 3:4, 16:9, 9:16, 3:2, 2:3, 21:9, 9:21, auto | 4:3 |
+| ratio | 1:1, 1:2, 2:1, 4:3, 3:4, 16:9, 9:16, 3:2, 2:3, 21:9, 9:21, auto | 16:9 |
 | resolution | 360p, 480p, 720p, 1080p, 2K, 4K, auto | 720p |
 | sound | on, off, auto | on |
 | language | codes below, auto | English |
-| speaker | resource-compatible Seed-Speech voice ID | caller voice; otherwise multilingual zh_female_vv_uranus_bigtts |
+| speaker | resource-compatible Seed Speech voice ID | ordinary narration: caller voice, otherwise `zh_female_vv_uranus_bigtts`; speaking portraits require a reviewed language-compatible cast |
 | resource | Seed-Speech resource ID | seed-tts-2.0 |
-| speech_provider | auto, seed-speech, seed-audio, macos | Seed Speech when covered; Seed Audio otherwise |
-| computer_use_available | legacy compatibility boolean | does not select speech |
-| local_voice | installed macOS voice identifier | matching installed voice |
+| speech_provider | auto, seed-speech, seed-audio | Seed Speech when covered; Seed Audio otherwise |
 | fps | 12 through 60, Python/options JSON | 24 |
 
 `pixar` selects polished 3D animation styling; `comic` selects 2D comic styling.
 Resolution is the short edge: 360, 480, 720, 1080, 1440, or 2160 pixels.
 Dimensions are rounded to even values for H.264. For example, 720p with 9:16
 is 720 × 1280, and 720p with 16:9 is 1280 × 720.
-The default 720p/4:3 frame is 960 × 720. Warm/realistic are the omitted-option
+The default 720p/16:9 frame is 1280 × 720. Warm/Pixar are the omitted-option
 defaults for every level; explicit automatic tone/style use the audience mapping.
 `--presentation auto|spatial|board` selects the visual route. Auto chooses a
 supported subject world; a board is an explicit choice. `lesson.world` can select
-geometry, gravitation, tectonics, mathematics, objects, process, concept, or mixed.
+geometry, gravitation, tectonics, digestion, mathematics, objects, process, concept, or mixed.
 `scene.shot` can be auto, wide, detail, overhead, or section. See [worlds](worlds.md)
 for their scope and the optional local rendering dependencies.
 Preschool follows the elementary automatic appearance mapping; graduate follows

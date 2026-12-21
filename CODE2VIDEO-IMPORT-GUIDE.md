@@ -1,7 +1,13 @@
 # Import code2video into an AI terminal
 
-Applies to `code2video.zip`, version **0.7.0**. For uploaded artwork or reference
+Applies to `code2video.zip`, version **0.10.0**. For speaking portraits, see
+`references/presenter.md` inside the imported Skill. For uploaded artwork or reference
 clips, see `references/production-media.md` inside the imported Skill.
+
+For a speaking portrait, install Rhubarb Lip Sync with its resources and put
+`rhubarb` on PATH or set `CODE2VIDEO_RHUBARB` to its executable. This is a
+local analyzer of already-generated audio, not a synthesizer. System voices
+are not supported. The default frame is warm, Pixar-style and 1280 × 720.
 
 The target terminal must be able to read local files and run shell commands.
 The normal workflow is: extract the Skill, load `SKILL.md`, check host capabilities, install missing dependencies if permitted,
@@ -27,7 +33,7 @@ a Skill installation:
 
 ```bash
 ARCHIVE="/absolute/path/to/code2video.zip"
-WORKSPACE="$HOME/code2video-demo-v070"
+WORKSPACE="$HOME/code2video-demo-v0100"
 mkdir -p "$WORKSPACE/skills"
 unzip -n "$ARCHIVE" -d "$WORKSPACE/skills"
 cd "$WORKSPACE"
@@ -44,7 +50,7 @@ mixing versions.
 The extracted layout must be:
 
 ```text
-code2video-demo-v070/
+code2video-demo-v0100/
   skills/
     code2video/
       SKILL.md
@@ -166,7 +172,7 @@ outputs/code2video/<generated-run-directory>/
   contact-sheet.jpg
 ```
 
-The silent video should be 30 seconds, 480 × 360, 24 fps. No audio stream is
+The silent video should be 30 seconds, 640 × 360, 24 fps. No audio stream is
 expected. Once this passes, the import and local renderer are working.
 
 ## 5. Connect models and narration
@@ -234,6 +240,14 @@ service. Read `references/providers.md` for supported wire formats and
 `references/speech.md` for language/voice coverage.
 
 ## 6. Generate a narrated teaching video
+
+For an uploaded speaking portrait, give the host the actual image and a voice
+direction. For example: “Use this illustrated guide and a friendly masculine
+English voice to teach the human digestive system.” The host inspects the image,
+registers three lip landmarks and passes `--presenter-image`, `--speaker-mouth`
+and `--presenter-voice`. A matching voice for that language must be available
+before submission. Use `--voice-catalog` for a caller-supplied catalog.
+See `references/presenter.md` inside the imported folder for the full command.
 
 After the chosen speech capability works, ask the AI terminal:
 

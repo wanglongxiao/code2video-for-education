@@ -52,19 +52,31 @@ def main(argv=None):
     parser.add_argument("--reasoning-effort", choices=["low", "medium", "high"])
     parser.add_argument("--options", type=Path, help="Video options JSON.")
     parser.add_argument("--layout", type=Path, help="Normalized physical-surface anchors JSON.")
-    for name, default in [("difficulty", "standard"), ("tone", "warm"), ("style", "realistic"),
+    for name, default in [("difficulty", "standard"), ("tone", "warm"), ("style", "pixar"),
                           ("duration", "auto"), ("ratio", "auto"), ("resolution", "auto"),
                           ("sound", "auto"), ("language", "auto"), ("speaker", None)]:
         parser.add_argument(f"--{name}", default=default)
     parser.add_argument("--resource", default="seed-tts-2.0")
     parser.add_argument("--presentation", choices=["auto", "spatial", "board"], default=None)
-    parser.add_argument("--speech-provider", choices=["auto", "seed-speech", "seed-audio", "macos"], default="auto")
-    parser.add_argument("--local-voice", help="Installed AVSpeechSynthesizer voice identifier.")
-    parser.add_argument("--computer-use", choices=["available", "unavailable"],
-                        default="available" if os.getenv("CODE2VIDEO_COMPUTER_USE_AVAILABLE") == "1"
-                        else "unavailable", help="Availability confirmed by the calling agent.")
+    parser.add_argument("--speech-provider", choices=["auto", "seed-speech", "seed-audio"], default="auto")
     parser.add_argument("--output", type=Path, default=PROJECT_ROOT / "outputs" / "code2video")
+    parser.add_argument("--presenter-image", type=Path, action="append", default=[],
+                        help="Narrating portrait; pair each image with measured --speaker-mouth points.")
+    parser.add_argument("--speaker-mouth", action="append", default=[], metavar="LEFT;CENTER;RIGHT",
+                        help="Normalized lip seam points, e.g. '0.40,0.60;0.50,0.62;0.60,0.60'.")
+    parser.add_argument("--presenter-voice", choices=["masculine","feminine","neutral"], action="append",
+                        default=[], help="Reviewed voice casting direction for each speaking portrait.")
+    parser.add_argument("--voice-catalog", type=Path, help="Caller-reviewed voice IDs, presentation and languages.")
     args = parser.parse_args(argv)
+    if args.presenter_voice and not args.speaker_mouth:
+        parser.error("--presenter-voice requires a speaking portrait.")
+    if args.presenter_image:
+        if args.character_image:
+            parser.error("Choose a rotating presenter cast or a decorative cast, not both.")
+        args.character_image = args.presenter_image
+    if (args.presenter_image or args.speaker_mouth) and (
+            not args.character_image or len(args.character_image) != len(args.speaker_mouth)):
+        parser.error("Inspect each presenter and provide one --speaker-mouth per image before generation.")
     if args.action == "verify-provider":
         if not (args.check and args.live and args.backend == "openai"):
             parser.error("verify-provider requires --live --backend openai and at least one --check.")
@@ -102,6 +114,12 @@ def main(argv=None):
             parser.error("Production media requires spatial plan/generate; render reuses prepared inputs.")
         from .visuals.uploads import collect, asset_dir
         media = collect(PROJECT_ROOT, args.character_image, args.background_image, args.reference_video)
+        if args.speaker_mouth:
+            from .visuals.presenter import landmark_triplet
+            for record, mark in zip(media["characters"], args.speaker_mouth, strict=True):
+                record["mouth"] = landmark_triplet(mark, record["size"])
+            for record, cast in zip(media["characters"],checks.get("presenter_cast", [])):
+                record["casting"] = cast
     if args.action == "render":
         if args.prepared is None or args.live or args.prepare_only or args.reuse_artwork:
             parser.error("render requires --prepared and optionally --layout, without --live.")
@@ -120,13 +138,9 @@ def main(argv=None):
     payload = json.loads(args.options.read_text()) if args.options else {
         name: getattr(args, name) for name in ["level", "subject", "difficulty", "tone", "style", "duration",
                                               "ratio", "resolution", "sound", "language", "speaker", "resource",
-                                              "speech_provider", "local_voice"]}
-    if args.computer_use == "available":
-        payload["computer_use_available"] = True
+                                              "speech_provider"]}
     if args.speech_provider != "auto":
         payload["speech_provider"] = args.speech_provider
-    if args.local_voice:
-        payload["local_voice"] = args.local_voice
     if payload.get("duration", "auto") != "auto":
         payload["duration"] = float(payload["duration"])
     options = VideoOptions.model_validate(payload).resolved()
@@ -181,8 +195,7 @@ def main(argv=None):
                                                   len(required_shots(lesson))) if lesson else None,
                           "planned_speech_segments": (len(lesson.scenes)
                               if options.sound == "on" else 0) if lesson else None,
-                          "speech_policy": options.speech_provider,
-                          "computer_use_available": options.computer_use_available},
+                          "speech_policy": options.speech_provider},
                          indent=2, ensure_ascii=False))
         print(json.dumps({"model_configuration": {
             "backend": settings.backend, "image_model": settings.get("IMAGE_ENDPOINT"),
@@ -235,7 +248,8 @@ def main(argv=None):
             print(json.dumps({"event": "media_start", "level": level, "style": chosen_options.style,
                               "tone": chosen_options.tone}), flush=True)
             prepared = prepare(chosen_lesson, chosen_options, cache,
-                               json.loads(args.layout.read_text()) if args.layout else None, reuse=reuse)
+                               json.loads(args.layout.read_text()) if args.layout else None, reuse=reuse,
+                               **({"cast":checks["presenter_cast"]} if checks.get("presenter_cast") else {}))
             prepared["input_compilation"] = evidence
             if media:
                 from .visuals.uploads import apply_pacing

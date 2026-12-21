@@ -4,6 +4,24 @@ from .contracts import Lesson, Scene
 
 def subject_lesson(topic, level):
     key = topic.casefold().strip().replace("_", " ").replace("-", " ")
+    if key in {"human digestive system","digestive system","human digestive system structure"} and level in {"elementary","middle"}:
+        beats=[
+            ("One continuous tube","Mouth → esophagus → stomach",
+             "Imagine taking a bite of toast. Where does it go? Your digestive tract is a continuous tube. Follow the glowing dot to see how different parts of the tube do different jobs."),
+            ("From mouth to stomach","Chew • swallow • squeeze",
+             "Your teeth break the toast into pieces. Saliva moistens it and starts breaking down starch. When you swallow, waves of muscle squeeze food down the esophagus and into the stomach."),
+            ("Inside the stomach","Stomach: mix and churn",
+             "The stomach is a curved, muscular pouch. Its walls churn the food with acid and enzymes that begin digesting proteins. Little by little, the mixture passes into the small intestine."),
+            ("Organs that send help","Liver • gallbladder • pancreas",
+             "Food never travels through these three helpers. The liver makes bile. The gallbladder stores it and releases it into the small intestine to help break fat into droplets. The pancreas sends digestive enzymes there through a duct."),
+            ("Inside the small intestine","Small intestine: digest and absorb",
+             "The small intestine is a long tube folded into loops. Here digestion finishes. Tiny projections called villi increase the lining's surface area, so nutrients can pass into blood or lymph."),
+            ("The final stretch","Large intestine → rectum → anus",
+             "What remains moves into the wider large intestine. Its lining absorbs water, and the waste becomes stool. The rectum stores stool until it leaves through the anus. That completes the journey of your bite of toast.")]
+        return Lesson(id="human-digestive-system",title="The human digestive system",level=level,subject="biology",
+            world="digestion",presentation="spatial",illustration="Front-facing anatomical teaching model with connected digestive organs and a moving food tracer.",
+            scenes=[Scene(title=t,equation=e,narration=n,stage=i,visual="solution_steps",steps=[e],
+                          shot="wide" if i in (0,5) else "detail") for i,(t,e,n) in enumerate(beats)])
     if key in {"pencil price equation", "pencil price"} and level in {"elementary", "middle"}:
         from .spatial_lessons import pencil_price
         return pencil_price(level)

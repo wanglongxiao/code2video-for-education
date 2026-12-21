@@ -28,16 +28,14 @@ class VideoOptions(BaseModel):
     subject: str = Field(default="auto", min_length=1, max_length=80)
     difficulty: Literal["easy", "standard", "advanced"] = "standard"
     tone: Literal["auto", "warm", "cool", "neutral"] = "warm"
-    style: Literal["auto", "cartoon", "pixar", "comic", "realistic"] = "realistic"
+    style: Literal["auto", "cartoon", "pixar", "comic", "realistic"] = "pixar"
     duration: float | Literal["auto"] = "auto"
     ratio: str = "auto"
     resolution: str = "auto"
     sound: Literal["auto", "on", "off"] = "auto"
     language: str = "auto"
     speaker: str | None = None
-    speech_provider: Literal["auto", "seed-speech", "seed-audio", "macos"] = "auto"
-    computer_use_available: bool = False
-    local_voice: str | None = None
+    speech_provider: Literal["auto", "seed-speech", "seed-audio"] = "auto"
     resource: str = "seed-tts-2.0"
     fps: int = Field(default=24, ge=12, le=60)
 
@@ -63,7 +61,7 @@ class VideoOptions(BaseModel):
         style = ("pixar" if self.level in {"preschool", "elementary"} and self.difficulty != "advanced"
                  else "realistic" if self.level in {"university", "graduate"} or self.difficulty == "advanced"
                  else "comic")
-        defaults = {"tone": tone, "style": style, "ratio": "4:3",
+        defaults = {"tone": tone, "style": style, "ratio": "16:9",
                     "resolution": "720p", "sound": "on", "language": "en"}
         return self.model_copy(update={key: value for key, value in defaults.items()
                                        if getattr(self, key) == "auto"})
@@ -129,7 +127,7 @@ class Lesson(BaseModel):
     art_direction: ArtDirection | None = None
     presentation: Literal["auto", "spatial", "board"] = "auto"
     world: Literal["auto", "geometry", "gravitation", "tectonics", "concept", "objects",
-                   "mathematics", "process", "mixed"] = "auto"
+                   "mathematics", "process", "mixed", "digestion"] = "auto"
     scenes: list[Scene] = Field(min_length=2, max_length=12)
 
     @field_validator("language")

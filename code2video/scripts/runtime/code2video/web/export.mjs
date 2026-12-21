@@ -13,6 +13,8 @@ const puppeteer = require(join(spec.dependencies, "puppeteer-core"));
 const here = dirname(fileURLToPath(import.meta.url));
 const route = new Map([
   ["/world.mjs", [join(here, "world.mjs"), "text/javascript"]],
+  ["/digestion.mjs", [join(here, "digestion.mjs"), "text/javascript"]],
+  ["/presenter.mjs", [join(here, "presenter.mjs"), "text/javascript"]],
   ["/mathematics.mjs", [join(here, "mathematics.mjs"), "text/javascript"]],
   ["/three.mjs", [join(spec.dependencies, "three/build/three.module.js"), "text/javascript"]],
 ]);

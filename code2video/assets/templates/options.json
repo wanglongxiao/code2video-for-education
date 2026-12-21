@@ -3,12 +3,11 @@
   "subject": "auto",
   "difficulty": "standard",
   "tone": "warm",
-  "style": "realistic",
+  "style": "pixar",
   "duration": "auto",
-  "ratio": "4:3",
+  "ratio": "16:9",
   "resolution": "720p",
   "sound": "on",
   "language": "en",
-  "speech_provider": "auto",
-  "computer_use_available": false
+  "speech_provider": "auto"
 }

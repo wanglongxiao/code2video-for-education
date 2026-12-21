@@ -22,7 +22,7 @@
    Or use `--reuse-artwork` with an intact measured manifest matching the new
    tone, style and ratio. Keep the previous video's files and receipts.
 4. Select Seed Speech when the resource/voice covers the language, and Seed Audio
-   otherwise. Local AVSpeechSynthesizer is an explicit caller override only.
+   otherwise. Operating-system speech is not supported.
    Synthesize segments concurrently with image requests through the bounded
    worker pool. Sound off makes no TTS requests.
 5. Cache verified images, audio, and translations by content and configuration.
@@ -54,8 +54,8 @@
    Visually inspect the preview sheet and listen to narration when practical.
 
 `plan` is always provider-free. Offline generation uses only verified cached
-images and translations and fails honestly if one is missing. Local macOS speech
-can be synthesized offline. It never substitutes drawings
+images, provider narration and translations and fails if a required asset is missing.
+It never substitutes drawings
 for a failed live illustration or silent tracks for failed live speech.
 
 Recovery retains the original job request, response and submission receipt.
@@ -66,8 +66,7 @@ Re-rendering successful cached media does not issue new provider POSTs.
 Use the saved `prepared-*.json` receipt with `code2video.pipeline.render` to
 rerender after a layout adjustment. The original media and video versions remain.
 
-FFmpeg, ffprobe, Python 3.11+, and Pillow are required. Local macOS speech also
-requires the installed Swift compiler and matching voice. The default fonts are
+FFmpeg, ffprobe, Python 3.11+, and Pillow are required. The default fonts are
 macOS Arial; set `CODE2VIDEO_FONT` to an installed TrueType/OpenType font elsewhere.
 For Arabic/Indic scripts, use Pillow with RAQM shaping and a suitable font.
 

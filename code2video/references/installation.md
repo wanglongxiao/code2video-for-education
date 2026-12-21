@@ -76,7 +76,6 @@ code2video/
         worlds.py
       metrics.py
       speech.py
-      native/speech.swift
 ```
 
 The runtime in `scripts/runtime/code2video/` is canonical, not a generated copy.
@@ -99,11 +98,8 @@ and puppeteer-core outside the workspace. The archive contains their adapter,
 not downloaded packages. Use `CODE2VIDEO_CHROME` and `CODE2VIDEO_NODE_MODULES`
 for caller-managed installations. An explicit board render needs only the
 original Python and FFmpeg dependencies.
-The included `pyproject.toml` declares Python dependencies. Local macOS speech
-also needs `swiftc` and an installed voice. Select an installed font covering
-the teaching language with `CODE2VIDEO_FONT`; Arial, DejaVu and Liberation
-are discovered on macOS, Windows and Linux. Complex scripts need suitable
-font coverage and Pillow shaping support.
+The included `pyproject.toml` declares Python dependencies. For voiced portraits,
+also install the host-compatible [phonetic aligner](presenter.md).
 
 Run from the user's desired output workspace, not from the Skill folder:
 

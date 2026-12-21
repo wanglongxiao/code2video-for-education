@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.10.0 — 2026-12-21
+
+- Require a casting brief for each narrated portrait and resolve a compatible
+  voice for the lesson language before creating a media job.
+- Use English transcript hints for mouth alignment; keep phonetic alignment
+  for other languages. Include the transcript in the cue cache identity.
+- Add a frontal digestive anatomy model with a food tracer and separate
+  accessory-organ secretions for the included English lesson.
+- Updated the English and Simplified Chinese getting-started guides with
+  presenter prompts, supported inputs and the distinction between omitted
+  options and explicit `auto`. The import guide covers voice casting before TTS.
+
+## 0.9.0 — 2026-12-21
+
+- Set omitted style to Pixar-style and ratio to 16:9. Explicit automatic
+  appearance remains audience-aware.
+- Removed operating-system voice synthesis. Use Seed Speech for covered
+  languages and Seed Audio for uncovered languages.
+- Added language-independent phonetic alignment for speaking portraits,
+  including labial closure, rounded vowels, softened cue boundaries and audio gating.
+- Added beveled geometry tiles, tone-aware studio lighting surroundings and
+  presenter-safe framing for the Pythagorean demonstration.
+
+## 0.8.0 — 2026-12-21
+
+- Added speaking roles for uploaded portraits. Three measured lip landmarks
+  register an audio-driven deformation to the original mouth texture.
+- Added local speech-envelope extraction, timeline alignment and pause closure.
+  Silent lessons and decorative uploads do not acquire speech motion.
+- Kept host capability checks and the standalone package; no avatar API or
+  platform-specific lip-sync dependency is required.
+
 ## 0.7.0 — 2026-12-21
 
 - Added a startup check for the host's coding, image and TTS capabilities, installed dependencies and installation policy. Missing capabilities stop jobs that need them before media submission.

@@ -1,0 +1,8 @@
+{
+  "zh": {
+    "topic_aliases": {"\u52fe\u80a1\u5b9a\u7406":"pythagoras","\u5206\u6570\u52a0\u6cd5":"fractions","\u5bfc\u6570":"derivatives","\u4e09\u89d2\u51fd\u6570":"trigonometry","\u5fae\u79ef\u5206":"calculus"},
+    "question_prefixes": ["\u89e3\u65b9\u7a0b","\u8ba1\u7b97"],
+    "labels": {"India":"\u5370\u5ea6\u5927\u9646","Eurasia":"\u6b27\u4e9a\u5927\u9646","Tibetan Plateau":"\u9752\u85cf\u9ad8\u539f","Himalaya":"\u559c\u9a6c\u62c9\u96c5\u5c71\u8109","Underthrusting":"\u5411\u4e0b\u63a8\u8fdb","model_note":"\u4e09\u7ef4\u793a\u610f \u00b7 \u6bd4\u4f8b\u4e0e\u65f6\u95f4\u7ecf\u8c03\u6574"}
+  },
+  "ja": {"labels":{"model_note":"\u7acb\u4f53\u30e2\u30c7\u30eb\u30fb\u6a21\u5f0f\u56f3"}}
+}

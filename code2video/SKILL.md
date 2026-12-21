@@ -62,6 +62,18 @@ selects delegated API requests and cannot change the model already running the h
 Resolve the host's uploaded files to readable local paths in its execution
 environment. Use [production media](references/production-media.md) for
 character/background images and reference-video styling or story structure.
+Before synthesizing a speaking character, inspect the upload and resolve a
+voice casting direction for the requested language. Prefer supplied character
+metadata or an explicit voice preference. For a fictional illustration the host
+may choose a masculine or feminine performance as a creative casting decision.
+Do not identify a real person's gender from appearance. If the intended voice
+is ambiguous, ask for the voice preference; do not silently use the default
+speaker. Pass the reviewed direction via `--presenter-voice` per image.
+When an uploaded character is meant to explain the lesson, inspect its resting
+mouth and use [presenter lip sync](references/presenter.md). Supply the portrait
+and its three measured lip points yourself, then drive the mouth from the
+actual narration. Decorative cast images do not speak. Inspect the decoded
+mouth during a syllable, a pause and a scene change before delivery.
 When narrative imitation is requested, review the reference and author a
 topic-specific scene sequence before synthesis; do not rely on cut detection alone.
 
@@ -89,7 +101,7 @@ Use [lesson](assets/templates/lesson.json), [options](assets/templates/options.j
 and [input](assets/templates/input.json) templates when structured files help.
 Use the [animated diagram template](assets/templates/diagram.json) for causal
 or conceptual relationships, replacing its instructional sample content.
-Defaults are warm, realistic, automatic duration, 4:3, 720p, English and sound on.
+Defaults are warm, Pixar-style, automatic duration, 16:9, 720p, English and sound on.
 Auto duration follows complete measured narration within 30–300 seconds.
 Explicit automatic tone/style follow audience and difficulty.
 
@@ -133,8 +145,7 @@ custom animation when the physical primitives cannot express the process.
 
 Read [speech](references/speech.md) when sound is needed. Use Seed Speech by
 default through the caller's speech tools or adapter. If the selected language
-is outside its resource/voice coverage, use `seed-audio-1.5`. Do not replace this
-policy automatically on macOS; local speech is an explicit caller override only.
+is outside its resource/voice coverage, use `seed-audio-1.5`. Never use operating-system voices.
 Sound off skips speech. Measure every complete segment and the final acoustic
 silence. Keep paragraph gaps at or below three seconds. Expand/revise narration
 when a fixed duration conflicts with that bound; never cut speech or pad long gaps.

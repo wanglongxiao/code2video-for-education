@@ -64,6 +64,7 @@ def spoken_expression(text):
 
 
 def local_compile(source: Source, options: VideoOptions):
+    from .locale_data import catalog
     if source.asset:
         return None
     text = source.text.strip()
@@ -77,17 +78,18 @@ def local_compile(source: Source, options: VideoOptions):
         if options.level in {"preschool", "graduate"}:
             return None
         key = re.sub(r"[\s_-]+", " ", text.casefold())
+        key = catalog()["zh"]["topic_aliases"].get(key,key)
         aliases = {
-            "pythagoras": "middle", "pythagorean theorem": "middle", "勾股定理": "middle",
-            "fractions": "elementary", "fraction addition": "elementary", "分数加法": "elementary",
-            "derivatives": "university", "derivative": "university", "导数": "university",
+            "pythagoras": "middle", "pythagorean theorem": "middle",
+            "fractions": "elementary", "fraction addition": "elementary",
+            "derivatives": "university", "derivative": "university",
         }
-        if key in {"trigonometry", "trigonometric functions", "三角函数"}:
+        if key in {"trigonometry", "trigonometric functions"}:
             lesson = trigonometry(options.level)
             checks = [EqualityCheck(lhs="sin(pi/6)", rhs="1/2", purpose="Thirty-degree sine"),
                       EqualityCheck(lhs="sin(x)^2+cos(x)^2", rhs="1",
                                     purpose="Unit-circle identity")]
-        elif key in {"calculus", "微积分"}:
+        elif key == "calculus":
             from pathlib import Path
             from .lessons import calculus_intro
             lesson = calculus_intro(options.level)
@@ -102,8 +104,9 @@ def local_compile(source: Source, options: VideoOptions):
     # A fully matched single equation prevents ignoring additional prose or conditions.
     clean = re.sub(r"^Page \d+:\s*", "", text)
     clean = re.sub(r"\s*Show your steps and check your answer\.?\s*$", "", clean, flags=re.I)
-    clean = re.sub(r"^(?:solve(?: the equation)?|calculate|compute|evaluate|解方程|计算)\s*[:：]?\s*", "",
-                   clean, flags=re.I).rstrip(".。").strip()
+    prefixes = "|".join(re.escape(s) for s in catalog()["zh"]["question_prefixes"])
+    clean = re.sub(r"^(?:solve(?: the equation)?|calculate|compute|evaluate|" + prefixes +
+                   r")\s*[:\uff1a]?\s*", "", clean, flags=re.I).rstrip(".\u3002").strip()
     clean = re.sub(r"(\d|\))\s*(?=x\b)", r"\1*", clean)
     answer, steps, checks = None, [], []
     if re.fullmatch(r"[\d\s.x+*/()^=-]+", clean):

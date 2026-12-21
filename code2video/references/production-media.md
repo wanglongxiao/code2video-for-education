@@ -37,8 +37,9 @@ use `--topic` for automatic visual matching without semantic story adaptation.
   each. Repeat the flag in desired order. One image per role is shown per
   scene, cycling if needed. Backgrounds cover the frame (edges may crop);
   characters retain their aspect and alpha. Use transparent PNG/WebP for
-  cutouts. Opaque photos retain their own background. Characters are moving
-  image layers, not rigged actors. Captions remain above the scene.
+  cutouts. Opaque photos retain their own background. For a speaking role,
+  use a [narrating presenter](presenter.md); other characters are decorative
+  image layers. Captions remain above the scene.
 - References: MP4/MOV, MKV/WebM or AVI, 0.5 to 300 seconds. Local FFmpeg
   samples up to 180 frames; image changes estimate up to 12 edit spans.
   Representative colors grade the scene, edge density suggests camera

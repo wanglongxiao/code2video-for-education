@@ -4,7 +4,6 @@ import importlib.util
 import json
 import os
 from pathlib import Path
-import platform
 import re
 import shutil
 import subprocess
@@ -137,26 +136,6 @@ def service_inventory(settings, profile, backend, engine):
     return rows
 
 
-def mac_voice_available(args, options):
-    """Check the same AVSpeech voice IDs/locales as synthesis, without speaking."""
-    if platform.system() != "Darwin" or not shutil.which("swiftc") or not shutil.which("osascript"):
-        return False
-    js = """ObjC.import('AVFoundation');
-    var a=$.AVSpeechSynthesisVoice.speechVoices, v=[];
-    for (var i=0;i<a.count;i++){var x=a.objectAtIndex(i);
-      v.push({id:ObjC.unwrap(x.identifier),language:ObjC.unwrap(x.language)});}
-    JSON.stringify(v);"""
-    try:
-        proc = subprocess.run(["osascript", "-l", "JavaScript", "-e", js],
-                              capture_output=True, timeout=8, check=True)
-        from ..speech import choose_voice
-        language = options.get("language", args.language)
-        return choose_voice(json.loads(proc.stdout), "en" if language == "auto" else language,
-                            args.local_voice or options.get("local_voice")) is not None
-    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
-        return False
-
-
 def assess(args, root, profile):
     options = json.loads(args.options.read_text()) if args.options else {}
     production = args.action in {"generate", "validate", "render"}
@@ -170,6 +149,8 @@ def assess(args, root, profile):
                       (items if isinstance(items, list) else [items]))
     sound = options.get("sound", args.sound) != "off"
     runtime = inventory(args.output)
+    from ..visuals.articulation import executable
+    runtime["presenter_aligner"] = bool(executable())
     missing = [] if runtime["python_3_11"] else ["python>=3.11"]
     missing += [name for name, ok in runtime["python_packages"].items() if not ok]
     backend, settings = args.backend or "auto", None
@@ -188,28 +169,40 @@ def assess(args, root, profile):
         missing.extend(k for k in ("ffmpeg", "ffprobe") if not runtime[k])
     if spatial:
         missing.extend(spatial_missing(runtime))
+    speaking_cast = getattr(args, "speaker_mouth", []) and sound
+    if existing and args.prepared:
+        speaking_cast = any(i.get("options", {}).get("sound") != "off" and
+            any("mouth" in c for c in (i.get("production_media") or {}).get("characters", []))
+            for i in (items if isinstance(items, list) else [items]))
+    if production and speaking_cast and not runtime["presenter_aligner"]:
+        missing.append("rhubarb_for_speaking_presenter")
     if args.action != "plan":
         missing.extend(k for k in ("output_writable", "cache_writable") if not runtime[k])
     if not existing and backend == "byteplus" and importlib.util.find_spec("code2eduvideo") is None:
         missing.append("optional_original_project")
+    cast = []
+    if settings and getattr(args,"speaker_mouth",[]) and sound and args.action in {"plan","generate"}:
+        from ..contracts import VideoOptions
+        from ..casting import cast_voices
+        opts = VideoOptions.model_validate({**{"language":args.language,"resource":args.resource,
+            "speaker":args.speaker,"speech_provider":args.speech_provider},**options}).resolved()
+        try:
+            cast=cast_voices(args.presenter_voice,len(args.speaker_mouth),opts,settings,args.voice_catalog)
+            engine=cast[0]["engine"]
+        except (ValueError, KeyError, TypeError, OSError):
+            missing.append("review_presenter_voice_and_language_catalog")
     services = service_inventory(settings, profile, backend, engine)
     if args.action == "verify-provider":
         missing.extend(k + "_configuration" for k in set(args.check) if not services[k]["configured"])
     required = {"coding": args.action == "draft-code" and args.live,
                 "image": production and not existing and board and not args.reuse_artwork and args.live,
-                "tts": production and not existing and sound and args.live and engine != "macos"}
+                "tts": production and not existing and sound and args.live}
     for k, needed in required.items():
         services[k]["required"] = bool(needed)
         if needed and not services[k]["callable"]:
             missing.append(k)
-    if production and not existing and sound and engine == "macos":
-        found = all(runtime["python_packages"].values()) and mac_voice_available(args, options)
-        services["tts"] = {"required": True, "callable": bool(found), "configured": None,
-                           "evidence": "local_voice_listed" if found else "local_voice_unconfirmed"}
-        if not found:
-            missing.append("macos_voice_or_compiler")
     cache_only = not args.live and not existing and (
-        args.action == "draft-code" or production and (board and not args.reuse_artwork or sound and engine != "macos"))
+        args.action == "draft-code" or production and (board and not args.reuse_artwork or sound))
     permission = profile.get("install", "unknown")
     managers = runtime["package_managers"]
     system = set(managers) & {"brew", "apt-get", "dnf", "pacman", "winget", "choco", "conda"}
@@ -222,6 +215,7 @@ def assess(args, root, profile):
         for k, found in paths.items()}, "installation_attempted": False}
     return {"status": "blocked" if missing else "cache_only" if cache_only else "ready",
             "action": args.action, "backend": backend, "runtime": runtime, "services": services,
+            "presenter_cast":cast,
             "installation": installation, "missing": missing, "provider_probes_sent": 0,
             "remediation": ("See references/preflight.md; resolve missing items and rerun the same check."
                             if missing else "Existing media must pass cache hash checks." if cache_only else None)}

@@ -65,8 +65,6 @@ def verify(args, root, profile):
                         **payload, **({"speech_provider": args.speech_provider}
                                      if args.speech_provider != "auto" else {})}).resolved()
                     engine = select_engine(options, settings=settings)
-                    if engine == "macos":
-                        raise ValueError("This check tests direct provider speech only.")
                     command = Command(capability="modelark.audio" if engine == "seed-audio" else "speech.tts",
                         prompt="One, two, three.", options={"speaker": options.speaker or settings.get("SPEECH_TTS_SPEAKER"),
                         "language": SEED_LOCALES.get(options.language, options.language), "resource": options.resource})
