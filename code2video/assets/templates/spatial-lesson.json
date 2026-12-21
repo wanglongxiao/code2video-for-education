@@ -1,0 +1,36 @@
+{
+  "id": "rolling-ball-position",
+  "title": "Track a ball on a table",
+  "level": "elementary",
+  "subject": "physics",
+  "language": "en",
+  "illustration": "A learner explains position using a ball moving across a worktable.",
+  "art_direction": {
+    "setting": "sunlit science activity room with light wood and a broad worktable",
+    "presenter": "a curious student holding a notebook",
+    "context_props": "a ruler and small sports equipment on a side shelf"
+  },
+  "scenes": [
+    {
+      "title": "Choose a point of reference",
+      "narration": "To describe a position, we need something to compare it to. Choose the left edge of this table as our reference. At the start, the ball is near that edge, and the small block marks a spot farther to the right.",
+      "equation": "Reference: left edge of the table",
+      "visual": "solution_steps",
+      "steps": ["Choose a fixed reference", "Compare the ball's position"]
+    },
+    {
+      "title": "Compare before and after",
+      "narration": "Now follow the ball as it travels across the table. Its position relative to the left edge changes, but the block stays fixed. We can compare the new position to the same edge without changing our reference point.",
+      "equation": "Same reference, new position",
+      "visual": "solution_steps",
+      "steps": ["Position at the start"],
+      "demonstration": {
+        "cue": 0.15,
+        "props": [
+          {"kind": "sphere", "color": "#D3834B", "start": [0.19, 0.45], "end": [0.64, 0.52], "size": 0.13},
+          {"kind": "block", "color": "#537F83", "start": [0.83, 0.55], "size": 0.12}
+        ]
+      }
+    }
+  ]
+}

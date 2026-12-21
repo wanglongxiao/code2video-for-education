@@ -1,0 +1,157 @@
+---
+name: code2video
+description: Make animated teaching videos from topics or questions, with optional character art, backgrounds and reference clips. Use for lessons and worked solutions, not editing existing footage.
+---
+
+Keep instructions, implementation and documentation in English. Teaching
+content and narration follow the selected language. Load references only as needed.
+This folder is the complete, portable Skill. `scripts/runtime/code2video/` is
+the single source of its runtime; no checkout of the original project is needed.
+Minimize new model calls and wall time while preserving the requested video
+quality. Prefer reviewed lessons, compatible artwork, unchanged speech segments
+and shipped animations. Read [performance](references/performance.md) when
+choosing the execution route or optimizing a slow run.
+
+## Start
+
+Before installing anything or starting production, inspect the host's coding
+LLM, image generation, TTS, command runtime and installation permissions.
+Follow [the startup check](references/preflight.md) and use the
+[host capability template](assets/templates/host-capabilities.json). Run
+`python3 "$SKILL_DIR/scripts/run.py" preflight --for generate` with the same
+flags as the proposed job. Stop on `blocked`; fix the reported prerequisites
+and recheck. A model name or key alone does not demonstrate working access.
+Use `verify-provider` only for expressly authorized direct API samples.
+
+Use the caller's connected language, vision, image and speech capabilities.
+Read [installation](references/installation.md) for dependencies and import
+instructions, and [providers](references/providers.md) before selecting models.
+Resolve this directory as `SKILL_DIR`; run from the user's output workspace:
+
+```bash
+uv run --project "$SKILL_DIR" python "$SKILL_DIR/scripts/run.py" generate \
+  --live --topic trigonometry --level middle
+```
+
+`generate` includes planning and cache lookup. Use `plan` for provider-free
+route inspection, or `compile` when an unfamiliar lesson needs review before
+media calls; do not run all three for every known, reviewed input.
+
+The caller determines image and language models. Command-line selections take
+precedence over caller environment, then workspace configuration, then defaults.
+If unspecified, use `dola-seedream-5-0-flash-26091` for images and
+`dola-seed-evolving` for planning and temporary code generation, with reasoning
+effort `low`. Submit the small
+required image set concurrently. Do not replace the caller's explicit model
+with a bundled vendor model. Vision uses the selected language model unless
+the caller supplies a separate vision model.
+
+Use native connected tools through the harness request/response bridge when
+no API base URL is configured. A configured OpenAI-compatible API can run the
+same pipeline directly. BytePlus is an optional adapter in the original project,
+not a dependency of the portable package. Missing capabilities must be reported
+honestly; a default model name does not establish access to that model.
+Native Seed Speech also works through the bundled HTTP streaming adapter; read
+[speech](references/speech.md) for separate speech credentials and 29-language routing.
+For a new visual beyond the typed renderer, read [code generation](references/code-generation.md).
+Use the caller's current model when generating code in the host; a CLI flag
+selects delegated API requests and cannot change the model already running the host.
+
+## Input and review
+
+Resolve the host's uploaded files to readable local paths in its execution
+environment. Use [production media](references/production-media.md) for
+character/background images and reference-video styling or story structure.
+When narrative imitation is requested, review the reference and author a
+topic-specific scene sequence before synthesis; do not rely on cut detection alone.
+
+Read [inputs](references/inputs.md) for file/question handling and
+[options](references/options.md) only when resolving non-default settings.
+Choose one topic, written question, text/PDF/image file, or reviewed Lesson JSON.
+Cover mathematics, physics, chemistry, language, history, geography, economics
+and other disciplines. Select preschool, elementary, middle, university or graduate.
+Adapt vocabulary, examples, depth, assumptions and evidence to that audience.
+`plan` is provider-free. `compile` creates a checked lesson without images or audio.
+`generate` compiles automatically. For unfamiliar input, inspect the recognized
+question, conditions, final answer and check receipts before requesting media.
+
+Extract short text PDFs locally. Use one vision request for scanned pages or
+diagrams, combining recognition and planning. Long PDFs need explicit pages
+or a narrow query. Retain source hashes and selected pages. Do not truncate
+questions, invent unreadable numbers or execute code from source/model replies.
+Simple arithmetic and linear equations are solved locally. Mathematical solutions
+require listed bounded equality checks and a linked final answer. Other subjects
+require an explicit explanation and visible final answer for questions.
+Inspect factual sources, units, dates, causal claims and uncertainty as relevant.
+Equality checks do not verify factual interpretation or completeness.
+
+Use [lesson](assets/templates/lesson.json), [options](assets/templates/options.json)
+and [input](assets/templates/input.json) templates when structured files help.
+Use the [animated diagram template](assets/templates/diagram.json) for causal
+or conceptual relationships, replacing its instructional sample content.
+Defaults are warm, realistic, automatic duration, 4:3, 720p, English and sound on.
+Auto duration follows complete measured narration within 30–300 seconds.
+Explicit automatic tone/style follow audience and difficulty.
+
+## Integrated spatial production
+
+Read [composition](references/composition.md). Choose the visual form from the
+idea being explained: a physical experiment, environmental reconstruction,
+moving geometric model, microscopic process, spatial system or terrain cutaway.
+Use the local spatial renderer for its supported models; read
+[spatial worlds](references/worlds.md). A presenter and board is an explicit
+format choice, never the general fallback. Do not add a teacher when the
+phenomenon itself can teach. Vary framing to reveal a relationship: establishing
+view, useful close detail, overhead measurement, or section through an object.
+Keep subject motion active during the corresponding narration; changing the
+background or zooming a still does not count. Compare with
+`examples/mathvideo.mp4` when that reference is present; the portable package does
+not require it. Do not use
+split screens, image-thumbnail columns or a succession of still images.
+Generate images only when the selected treatment needs them. Procedural spatial
+worlds can reuse materials, geometry and narration without generating any images.
+For image-based production generate only one or two useful environments and
+reuse them across camera views. Give the caller-selected image model a
+short subject-specific setting, person and incidental prop brief. Request depth,
+tactile materials, and matching light. Reserve clean physical surfaces for exact
+equations and movable objects drawn by the renderer.
+
+For an explicitly chosen board or tabletop format, inspect the actual artwork
+and measure normalized board/desk quadrilaterals.
+For image-based tabletop demonstrations use `generate --prepare-only`, then `render --prepared` with
+`--layout` anchors bound to the actual artwork hashes. Use `--reuse-artwork`
+only with an intact manifest matching art direction, style, tone, ratio and required shots.
+Do not silently crop mismatched artwork. Trace geometry, reveal fraction
+conversion, move secants, refine integral rectangles, turn the unit-circle
+radius, separate continents, rearrange conserved atoms or trace a causal process
+on the physical board. For hands-on examples, use [tabletop motion](references/spatial.md):
+shaded pencils/pens, blocks, spheres or cones can travel, rise, turn and arrive
+over the table with perspective and contact shadows. Show the quantities or
+relationships changing in sync with the explanation. Camera motion over unchanged
+artwork does not qualify as teaching animation. Use a subject diagram or reviewed
+custom animation when the physical primitives cannot express the process.
+
+Read [speech](references/speech.md) when sound is needed. Use Seed Speech by
+default through the caller's speech tools or adapter. If the selected language
+is outside its resource/voice coverage, use `seed-audio-1.5`. Do not replace this
+policy automatically on macOS; local speech is an explicit caller override only.
+Sound off skips speech. Measure every complete segment and the final acoustic
+silence. Keep paragraph gaps at or below three seconds. Expand/revise narration
+when a fixed duration conflicts with that bound; never cut speech or pad long gaps.
+
+Read [workflow](references/workflow.md) for rendering and recovery. Reuse cached
+successful requests. Keep original job keys after uncertain submissions or
+invalid replies. Never force duplicate generation by changing the key.
+Inspect full-resolution frames, shot diversity, actual perspective and occlusion,
+subject motion independent of the camera, final dimensions, audio
+boundaries and full decoding. Report actual provider usage and elapsed phases;
+missing token counters remain unknown.
+
+Keep credentials in the caller's environment or ignored workspace configuration.
+Read [credential handling](references/security.md) before configuring providers
+or preparing a redistributable archive. Never read a global credential store
+unless the caller explicitly selected it. Do not copy live configuration,
+authorization headers or signed URLs into instructions or deliverables.
+Keep temporary jobs, logs and caches outside the output workspace by default.
+Deliver the video, manifest, captions and useful previews in a new output directory.
+Do not include credentials, caches, debug files or generated media in the Skill archive.

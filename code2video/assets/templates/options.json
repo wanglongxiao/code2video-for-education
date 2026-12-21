@@ -1,0 +1,14 @@
+{
+  "level": "middle",
+  "subject": "auto",
+  "difficulty": "standard",
+  "tone": "warm",
+  "style": "realistic",
+  "duration": "auto",
+  "ratio": "4:3",
+  "resolution": "720p",
+  "sound": "on",
+  "language": "en",
+  "speech_provider": "auto",
+  "computer_use_available": false
+}

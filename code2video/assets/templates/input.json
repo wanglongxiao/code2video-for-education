@@ -1,0 +1,13 @@
+{
+  "source": {"kind": "question", "text": "Solve 2*x + 3 = 11."},
+  "options": {
+    "level": "middle",
+    "tone": "warm",
+    "style": "realistic",
+    "duration": "auto",
+    "ratio": "auto",
+    "resolution": "auto",
+    "sound": "auto",
+    "language": "auto"
+  }
+}

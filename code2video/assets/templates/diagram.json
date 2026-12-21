@@ -1,0 +1,32 @@
+{
+  "id": "cause-and-effect",
+  "title": "Trace a cause and its effect",
+  "level": "middle",
+  "subject": "general studies",
+  "language": "en",
+  "illustration": "Labelled concepts connect in a spatial causal model.",
+  "scenes": [
+    {
+      "title": "State the relationship",
+      "narration": "Begin with a proposed cause and a possible effect. The moving arrow represents a claim about how they are connected. Replace these labels and this narration with the actual concepts and evidence in your lesson.",
+      "visual": "diagram",
+      "nodes": [
+        {"id": "cause", "label": "Proposed cause", "x": 0.22, "y": 0.5},
+        {"id": "effect", "label": "Possible effect", "x": 0.78, "y": 0.5}
+      ],
+      "links": [{"source": "cause", "target": "effect"}],
+      "equation": "A relationship needs evidence"
+    },
+    {
+      "title": "Test the explanation",
+      "narration": "Now compare the prediction with observations. An arrow by itself does not prove causation. Explain the evidence, alternative causes, and the conditions under which the relationship is expected to hold. Keep the diagram consistent with that explanation.",
+      "visual": "diagram",
+      "nodes": [
+        {"id": "prediction", "label": "Prediction", "x": 0.22, "y": 0.5},
+        {"id": "evidence", "label": "Observed evidence", "x": 0.78, "y": 0.5}
+      ],
+      "links": [{"source": "prediction", "target": "evidence"}],
+      "equation": "Compare predictions with evidence"
+    }
+  ]
+}

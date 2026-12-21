@@ -1,0 +1,27 @@
+{
+  "id": "right-triangle-example",
+  "title": "Find the missing side",
+  "level": "middle",
+  "language": "en",
+  "illustration": "A dimensional right triangle and movable area tiles.",
+  "presentation": "spatial",
+  "world": "geometry",
+  "scenes": [
+    {
+      "title": "Start with the right angle",
+      "narration": "The perpendicular sides are three and four. Draw squares on the sides.",
+      "equation": "3² + 4² = c²",
+      "visual": "triangle",
+      "stage": 2,
+      "values": [3, 4]
+    },
+    {
+      "title": "Solve and check",
+      "narration": "Nine plus sixteen is twenty five. The missing length is five.",
+      "equation": "c = √25 = 5",
+      "visual": "triangle",
+      "stage": 3,
+      "values": [3, 4]
+    }
+  ]
+}

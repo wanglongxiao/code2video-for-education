@@ -1,0 +1,67 @@
+# Token cost and end-to-end latency
+
+Preserve teaching accuracy, complete narration, integrated artwork, required
+animation, requested resolution and frame rate. Optimize redundant work first.
+Do not claim savings from reduced content, weaker validation, silent audio or
+an unrequested quality downgrade.
+
+## Select the shortest valid route
+
+1. Resolve audience, language, duration and appearance once. Load only the
+   references needed for this input. Do not paste repository listings, complete
+   source files, historical logs or unrelated schemas into model prompts.
+2. Reuse a reviewed Lesson JSON or the existing compilation cache. Prefer local
+   solving and curated lessons when applicable. For unfamiliar inputs, combine
+   recognition, solution, narration and visual planning in one structured
+   request in the requested language. Use local PDF extraction first and one
+   bounded vision request when needed. Avoid separate paraphrasing, translation
+   and code-generation requests for an already usable lesson.
+3. Prefer shipped typed animations. Draft temporary code only for a teaching
+   process that the renderer cannot express. Keep the caller's model choice;
+   use the documented low-reasoning fallback only when none is supplied.
+4. Check compatible measured artwork before generating images. Reuse intact
+   art direction/style/tone/ratio-matching manifests with `--reuse-artwork`.
+   Otherwise generate only the one or two used shot roles. Prefer local
+   geometry for animated props instead of per-object provider requests.
+   Never generate a separate image for each scene or decorative alternatives.
+5. Keep narration concise during planning while preserving every required
+   statement. Reuse unchanged speech segments; send only changed segments.
+   Keep image and TTS preparation concurrent in the bounded worker pool.
+   Do not increase concurrency blindly: account limits and rendering memory
+   determine useful parallelism. Never launch speculative alternative jobs.
+6. Inspect selected full-resolution frames and measured layout before a costly
+   final render. For layout-only changes, reuse the saved prepared receipt and
+   call `code2video.pipeline.render`; no new planning, image or TTS calls are
+   needed. Keep output versions separate.
+7. Render once after review. Separate measured layout review from media
+   preparation using a saved receipt. Cache exact text layout, static easels,
+   projection coefficients and immutable frame bytes.
+   Keep motion time, scene, camera bounds and caption changes outside static
+   caches. Opaque camera resizing can avoid alpha conversion work; transparent
+   board projection must retain its alpha handling.
+8. Validate complete decoding, frame count, dimensions, narration boundaries,
+   and acoustic pauses. Retain successful media caches and original provider
+   receipts for reuse. Clean disposable benchmark media and logs separately.
+
+## Planning payload
+
+The portable planner removes generated schema display titles and uses compact
+JSON. It retains field names, types, bounds, enums, required fields and defaults.
+Optional reply fields that equal defaults may be omitted; complete narration,
+answers and equality checks must remain. Existing successful planning cache
+identities remain valid after this prompt-format optimization.
+
+## Measure honestly
+
+Use `time.monotonic` for the whole command, not the sum of overlapping tasks.
+Report input processing, planning/localization, media preparation, frame
+rendering/encoding, mixing, verification and wall time separately. Acoustic
+verification belongs in verification time. Deduplicate provider job IDs and
+exclude cache hits when reporting new calls and returned token totals.
+
+For a comparison, use the same input, media, duration, resolution, frame rate,
+encoding settings and verification. Label cached-media render time separately
+from first-generation end-to-end time. Repeat local timings only enough to
+resolve meaningful variance; do not repeatedly call external models for a
+benchmark. Prompt character or byte reduction is not a token-count measurement.
+Missing provider token counters and host conversation usage remain unknown.

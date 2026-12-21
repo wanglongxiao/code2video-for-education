@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "code2video-skill"
+version = "0.7.0"
+description = "Portable teaching and solution video Skill for any academic subject"
+requires-python = ">=3.11"
+dependencies = [
+  "python-dotenv>=1,<2",
+  "httpx>=0.27,<1",
+  "pydantic>=2.8,<3",
+  "Pillow>=10,<13",
+  "PyMuPDF>=1.24,<2",
+  "sympy>=1.13,<2",
+]
+
+[project.scripts]
+code2video = "code2video.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["scripts/runtime"]
+include = ["code2video*"]
+
+[tool.setuptools.package-data]
+code2video = ["native/*.swift", "web/*.mjs"]
