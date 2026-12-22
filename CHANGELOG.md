@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.11.0 — 2026-12-22
+
+- Animate measured facial and body landmarks after lip alignment. Visible
+  limbs follow smooth scene beats; unsupported or hidden joints can be omitted.
+- Add a worked-solution surface for landscape lessons with a presenter,
+  highlighting successive mathematical steps without covering the speaker.
+- Document reference-conditioned restyling, casting, motion-map registration
+  and the backwards-compatible lip-only path.
+
 ## 0.10.0 — 2026-12-21
 
 - Require a casting brief for each narrated portrait and resolve a compatible

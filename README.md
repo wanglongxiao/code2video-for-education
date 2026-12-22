@@ -20,6 +20,8 @@ The goal is to make video lessons easy to create across ages and subjects, with 
 
 > Use the attached illustrated presenter to explain the human digestive system in English. Give the character a friendly masculine voice. Follow a bite of toast from mouth to anus, and show separately where bile and pancreatic enzymes enter the small intestine. Deliver a 720p video with captions.
 
+> Use this character as a photorealistic teacher with a feminine Mandarin voice. Solve x² − 5x + 6 = 0 by factoring and with the quadratic formula. Include both roots and verify them. Add subtle facial expression and arm gestures while she speaks.
+
 **Aim for about 3–4 minutes for a typical short lesson after setup.** That is a planning target, not a guarantee or measured average. Model response times, first-run installs, provider queues, video length, resolution, and complexity all affect the result.
 
 ## What it supports
@@ -55,6 +57,10 @@ marks its lip seam and chooses a voice direction before synthesis. Supply
 `--presenter-voice masculine`, `feminine` or `neutral` per speaker. The
 selected voice must support the lesson language; an incompatible default is
 not silently reused. Install Rhubarb Lip Sync for voiced portraits.
+For natural movement the host also measures visible eyes, brows, shoulders and
+limbs and passes `--presenter-motion`. With no map the CLI keeps lip-only
+animation. Matching a drawing to live-action style requires a reference-aware
+image tool; the default is to preserve supplied artwork.
 Mouth shapes follow the final narration and return to rest in pauses without another model call. English alignment also uses the lesson transcript. See `references/presenter.md`
 inside the Skill for the CLI flags and supported poses.
 

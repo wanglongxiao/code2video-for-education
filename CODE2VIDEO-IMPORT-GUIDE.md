@@ -1,6 +1,6 @@
 # Import code2video into an AI terminal
 
-Applies to `code2video.zip`, version **0.10.0**. For speaking portraits, see
+Applies to `code2video.zip`, version **0.11.0**. For speaking portraits, see
 `references/presenter.md` inside the imported Skill. For uploaded artwork or reference
 clips, see `references/production-media.md` inside the imported Skill.
 
@@ -8,6 +8,9 @@ For a speaking portrait, install Rhubarb Lip Sync with its resources and put
 `rhubarb` on PATH or set `CODE2VIDEO_RHUBARB` to its executable. This is a
 local analyzer of already-generated audio, not a synthesizer. System voices
 are not supported. The default frame is warm, Pixar-style and 1280 × 720.
+For expressions and gestures, have the host mark visible joints in the final
+portrait and supply `--presenter-motion` alongside the registered mouth.
+Use only lip sync if no reliable motion landmarks are available.
 
 The target terminal must be able to read local files and run shell commands.
 The normal workflow is: extract the Skill, load `SKILL.md`, check host capabilities, install missing dependencies if permitted,

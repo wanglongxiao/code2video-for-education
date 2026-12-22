@@ -3,6 +3,7 @@ import * as THREE from "/three.mjs";
 import {buildMath} from "/mathematics.mjs";
 import {digestiveModel} from "/digestion.mjs";
 import {articulation, presenterRig} from "/presenter.mjs";
+import {performanceRig} from "/performance.mjs";
 
 let cfg, renderer, scene, camera, output, ctx, active = -1, updateWorld, modelState;
 let cast = [], places = [], beat = null;
@@ -430,6 +431,34 @@ function objects(index) {
 function concept(index) {
   base();
   const content = cfg.lesson.scenes[index];
+  if (content.visual==="solution_steps" && content.steps.length && presenters.length && cfg.width>=cfg.height) {
+    // A single physical teaching surface leaves the narrator and equations in one shot.
+    const paper=document.createElement("canvas");paper.width=1350;paper.height=680;
+    const c=paper.getContext("2d"), tex=new THREE.CanvasTexture(paper);tex.colorSpace=THREE.SRGBColorSpace;
+    const board=mesh(new THREE.BoxGeometry(8.8,4.5,.15),material("#976c48",.58,.04),[.1,2.66,-.18]);
+    const ink=mesh(new THREE.PlaneGeometry(8.55,4.30),new THREE.MeshBasicMaterial({map:tex,toneMapped:false}),[.1,2.66,-.09]);
+    board.castShadow=true;ink.castShadow=false;
+    for(const x of [-3.3,3.55])mesh(new THREE.BoxGeometry(.12,.56,.25),material("#715540",.8),[x,.30,-.18]);
+    let last=-1;
+    return p=>{
+      const idx=Math.min(content.steps.length-1,Math.floor(p*content.steps.length*1.08));
+      const phase=Math.min(1,Math.max(0,p*content.steps.length*1.08-idx)*4);
+      const tick=idx*100+Math.round(phase*20);
+      if(tick!==last){last=tick;
+        c.fillStyle="#f5eedf";c.fillRect(0,0,1350,680);c.fillStyle="#115b56";c.fillRect(0,0,18,680);
+        c.fillStyle="#486461";c.font="bold 28px Arial";c.fillText(`STEP     /     ${String(index+1).padStart(2,"0")}`,70,62);
+        const gap=Math.min(124,458/content.steps.length);
+        content.steps.forEach((line,i)=>{const y=155+i*gap;c.fillStyle=i<=idx?"#23413f":"#c2bcb0";
+          c.font=`${i===idx?"bold ":""}${i===idx?67:54}px Arial, "PingFang SC", sans-serif`;
+          c.fillText(line,80,y,1190);
+          if(i===idx){c.fillStyle="#ce8c49";c.fillRect(80,y+20,Math.min(1160,c.measureText(line).width)*phase,6);}
+        });tex.needsUpdate=true;
+      }
+      camera.position.set(.15+.18*Math.sin(p*3),2.6+.04*p,10.9);camera.lookAt(.12,2.55,0);
+      camera.setViewOffset(cfg.width,cfg.height,-cfg.width*.116,cfg.height*.025,cfg.width,cfg.height);
+      camera.updateMatrixWorld();return {model:"worked-solution",active_step:idx,step_count:content.steps.length};
+    };
+  }
   let nodes = content.nodes;
   if (!nodes.length) {
     const statements = content.steps.length ? content.steps : [content.title, content.equation || content.narration];
@@ -581,8 +610,11 @@ window.setupWorld = async spec => {
     const image = new Image(); image.src = data; await image.decode(); return image;
   }
   cast = await Promise.all((spec.media?.characters || []).map(load));
-  presenters = (spec.media?.mouths || []).map((marks,i)=>presenterRig(cast[i],marks,
-    Math.min(spec.width*.265,spec.height*.42*cast[i].width/cast[i].height)));
+  presenters = (spec.media?.mouths || []).map((marks,i)=>{
+    const map=spec.media?.performance?.[i],aspect=cast[i].width/cast[i].height;
+    const lip=presenterRig(cast[i],marks,Math.min(spec.width*(map ? .34 : .265),spec.height*(map ? .72 : .42)*aspect));
+    return map?performanceRig(lip,map,aspect):lip;
+  });
   places = await Promise.all((spec.media?.backgrounds || []).map(load));
   renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true, alpha: !!places.length,
     powerPreference: "high-performance"});
@@ -627,10 +659,12 @@ window.frameAt = t => {
   const pose=articulation(cfg.media?.voice,index,t), opening=pose.open;
   if (cast.length) {
     const slot=index % cast.length, image=cast[slot], rig=presenters[slot];
-    const scale = Math.min(w*(rig ? .265 : .21)/image.width,h*(rig ? .42 : .39)/image.height);
-    const cw=image.width*scale,ch=image.height*scale,x=w*.035,y=h*.72-ch;
+    const full=!!cfg.media?.performance?.[slot];
+    const scale = Math.min(w*(full?.34:rig ? .265 : .21)/image.width,h*(full?.72:rig ? .42 : .39)/image.height);
+    const cw=image.width*scale,ch=image.height*scale,x=w*.035,y=h*(full?.83:.72)-ch;
     ctx.save(); ctx.shadowColor="rgba(0,0,0,.32)"; ctx.shadowBlur=h*.009;
-    ctx.shadowOffsetY=h*.006;ctx.drawImage(rig?rig(opening,pose.width):image,x,y+(rig?0:Math.sin(t*2)*h*.003),cw,ch);ctx.restore();
+    const track=cfg.media?.voice?.tracks[index];
+    ctx.shadowOffsetY=h*.006;ctx.drawImage(rig?rig(opening,pose.width,t,p,index,!!track&&t>=track.start&&t<track.end):image,x,y+(rig?0:Math.sin(t*2)*h*.003),cw,ch);ctx.restore();
   }
   if (beat) {
     ctx.save(); ctx.globalCompositeOperation="soft-light"; ctx.fillStyle=beat.color;

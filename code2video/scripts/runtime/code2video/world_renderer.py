@@ -59,6 +59,8 @@ def render_world(prepared, root, output_root):
         if any("mouth" in actor for actor in cast):
             from .visuals.presenter import landmark_triplet, speech_motion
             request["media"]["mouths"] = [landmark_triplet(actor["mouth"], actor["size"]) for actor in cast]
+            from .visuals.performance import performance_map
+            request["media"]["performance"] = [performance_map(actor["performance"]) if actor.get("performance") else None for actor in cast]
             request["media"]["voice"] = speech_motion(prepared, root, aligned=True)
     request_path.write_text(json.dumps(request, ensure_ascii=False))
     encode_start = time.monotonic()

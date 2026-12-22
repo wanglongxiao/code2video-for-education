@@ -53,7 +53,7 @@ provider audio, aligning closed, open and rounded mouth poses with smooth
 transitions. It also analyzes the speech waveform locally. It
 tapers the onset and release, reduces jaw opening for brighter consonants,
 and interpolates the motion at the output frame rate. It deforms only a small
-patch of the original lip texture. The face stays still between phrases;
+patch of the original lip texture before the optional performance mesh;
 sound off keeps the original resting mouth. This is approximate timed viseme
 animation, not a guarantee of phoneme-perfect articulation or head rotation.
 
@@ -62,3 +62,27 @@ the lips open on voiced syllables, return to rest during pauses, and stop at
 the narration boundary. Inspect the MP4 with sound and compare decoded
 frames, not just `mouth_open` in renderer telemetry. If placement is wrong,
 correct the three points on the same source and reuse the cached narration.
+
+## Facial expression and visible body motion
+
+For an expressive presenter, use one `--presenter-motion pose.json` per
+registered image. The host measures normalized `[x,y]` coordinates on the
+final upright cutout including its padding, just as for the lip landmarks.
+`head` has one face-center point; `eyes`, `brows` and `shoulders` each have
+two points. `left_arm` and `right_arm` run shoulder → elbow → wrist/hand;
+`left_leg` and `right_leg` run hip → knee → ankle. Use image-side left/right
+consistently. Omit hidden joints, unseen legs and cropped limbs. A head-only
+example of the file format (not universal coordinates):
+
+```json
+{"head":[[0.5,0.33]],"eyes":[[0.42,0.30],[0.58,0.30]]}
+```
+
+The renderer applies timed eye and brow movement, a small nod, breathing and
+smooth limb emphasis at two presentation beats per scene. It reuses the
+original image texture after lip alignment; it does not synthesize hands or
+infer arbitrary semantic gestures. Without a motion map, legacy lip-only
+output remains available. This is a 2D puppet, not full 3D motion capture.
+Review the final video at native resolution, especially glasses, edges near
+the wrists and the resting mouth. Rendering uses the existing local WebGL
+runtime; a new generation service is not required for animation.

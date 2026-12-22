@@ -74,6 +74,13 @@ mouth and use [presenter lip sync](references/presenter.md). Supply the portrait
 and its three measured lip points yourself, then drive the mouth from the
 actual narration. Decorative cast images do not speak. Inspect the decoded
 mouth during a syllable, a pause and a scene change before delivery.
+For an expressive speaking role, measure the eyes, brows, head, shoulders and
+visible limbs on the final registered image; supply `--presenter-motion` as
+described in the presenter reference. Never hallucinate a cropped joint.
+If a user requests live-action styling for an illustration, use an authorized
+reference-conditioned image tool once, preserve the character design, review
+the new portrait and register *its* landmarks. A style flag alone cannot turn
+the input pixels into a photograph. Keep private portraits outside the Skill.
 When narrative imitation is requested, review the reference and author a
 topic-specific scene sequence before synthesis; do not rely on cut detection alone.
 

@@ -67,7 +67,11 @@ def main(argv=None):
     parser.add_argument("--presenter-voice", choices=["masculine","feminine","neutral"], action="append",
                         default=[], help="Reviewed voice casting direction for each speaking portrait.")
     parser.add_argument("--voice-catalog", type=Path, help="Caller-reviewed voice IDs, presentation and languages.")
+    parser.add_argument("--presenter-motion",type=Path,action="append",default=[],
+                        help="One JSON file of visible face and body landmarks per speaking portrait.")
     args = parser.parse_args(argv)
+    if args.presenter_motion and len(args.presenter_motion)!=len(args.speaker_mouth):
+        parser.error("Supply one motion map per registered speaker.")
     if args.presenter_voice and not args.speaker_mouth:
         parser.error("--presenter-voice requires a speaking portrait.")
     if args.presenter_image:
@@ -118,6 +122,9 @@ def main(argv=None):
             from .visuals.presenter import landmark_triplet
             for record, mark in zip(media["characters"], args.speaker_mouth, strict=True):
                 record["mouth"] = landmark_triplet(mark, record["size"])
+            from .visuals.performance import performance_map
+            for record,path in zip(media["characters"],args.presenter_motion):
+                record["performance"]=performance_map(json.loads(path.read_text(encoding="utf-8")))
             for record, cast in zip(media["characters"],checks.get("presenter_cast", [])):
                 record["casting"] = cast
     if args.action == "render":
