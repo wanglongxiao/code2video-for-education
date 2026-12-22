@@ -92,6 +92,22 @@ class DiagramLink(BaseModel):
     target: str
 
 
+class ActingBeat(BaseModel):
+    """One reviewed pose at a scene cut; emphasis follows a measured speech interval."""
+    model_config = ConfigDict(extra="forbid")
+    pose: int = Field(ge=0, le=7)
+    expression: Literal["neutral","thinking","smile","surprise","approval"] = "neutral"
+    gesture: Literal["none","nod","thumbs_up","half_turn","raise_arm","palms_together",
+                     "open_palms","point","clap","salute","chin_rest"] = "none"
+    start: float = Field(default=0,ge=0,lt=1)
+    end: float = Field(default=1,gt=0,le=1)
+
+    @model_validator(mode="after")
+    def ordered(self):
+        if self.start>=self.end:raise ValueError("Acting beat end must follow its start.")
+        return self
+
+
 class Scene(BaseModel):
     model_config = ConfigDict(extra="forbid")
     title: str = Field(min_length=1, max_length=160)
@@ -107,6 +123,7 @@ class Scene(BaseModel):
     links: list[DiagramLink] = Field(default_factory=list, max_length=12)
     demonstration: Demonstration | None = None
     shot: Literal["auto", "wide", "detail", "overhead", "section"] = "auto"
+    acting: ActingBeat | None = None
 
     @field_validator("steps")
     @classmethod
@@ -127,7 +144,7 @@ class Lesson(BaseModel):
     art_direction: ArtDirection | None = None
     presentation: Literal["auto", "spatial", "board"] = "auto"
     world: Literal["auto", "geometry", "gravitation", "tectonics", "concept", "objects",
-                   "mathematics", "process", "mixed", "digestion"] = "auto"
+                   "mathematics", "process", "mixed", "digestion", "farm_count"] = "auto"
     scenes: list[Scene] = Field(min_length=2, max_length=12)
 
     @field_validator("language")

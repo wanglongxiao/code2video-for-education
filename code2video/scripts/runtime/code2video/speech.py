@@ -42,7 +42,11 @@ def silence_evidence(path, duration):
     result = subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-i", str(path),
         "-af", "silencedetect=noise=-40dB:d=0.15", "-f", "null", "-"],
         capture_output=True, timeout=120, check=True)
-    events = re.findall(r"silence_(start|end):\s*([0-9.]+)", result.stderr.decode(errors="replace"))
+    return silence_intervals(result.stderr.decode(errors="replace"), duration)
+
+
+def silence_intervals(log, duration):
+    events = re.findall(r"silence_(start|end):\s*([0-9.]+)", log)
     intervals, start = [], None
     for kind, value in events:
         if kind == "start":

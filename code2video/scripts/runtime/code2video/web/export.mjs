@@ -14,6 +14,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const route = new Map([
   ["/world.mjs", [join(here, "world.mjs"), "text/javascript"]],
   ["/digestion.mjs", [join(here, "digestion.mjs"), "text/javascript"]],
+  ["/farm.mjs",[join(here,"farm.mjs"),"text/javascript"]],
   ["/presenter.mjs", [join(here, "presenter.mjs"), "text/javascript"]],
   ["/performance.mjs", [join(here,"performance.mjs"),"text/javascript"]],
   ["/mathematics.mjs", [join(here, "mathematics.mjs"), "text/javascript"]],
@@ -54,7 +55,7 @@ try {
   const errors = [];
   page.on("pageerror", err => errors.push(String(err)));
   page.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
-  await page.goto(origin, {waitUntil: "networkidle0"});
+  await page.goto(origin, {waitUntil: "domcontentloaded"});
   await page.waitForFunction("typeof window.setupWorld === 'function'", {timeout: 20000});
   await page.evaluate(config => window.setupWorld(config), spec);
   if (errors.length) throw new Error(errors.join("\n"));
@@ -87,8 +88,16 @@ try {
   // Suppress an early unhandled rejection while the current frame is in flight.
   exited.catch(() => {});
   encoder.stdin.on("error", () => {});
-  for (let frame = 0; frame < count; frame++) {
-    const result = await page.evaluate(t => window.frameAt(t), frame / spec.options.fps);
+  // Keep capture order and JPEG settings identical. Bound each IPC batch by
+  // both frame count and pixels so very large frames are transferred singly.
+  const size=Math.max(1,Math.min(8,Math.floor(2000000/(spec.width*spec.height))));
+  for(let first=0;first<count;first+=size){
+    const batch=await page.evaluate(([start,end,fps])=>{
+      const result=[];for(let k=start;k<end;k++)result.push(window.frameAt(k/fps));
+      return result;
+    },[first,Math.min(first+size,count),spec.options.fps]);
+    for(const [offset,result] of batch.entries()){
+    const frame=first+offset;
     const bytes = Buffer.from(result.jpeg, "base64");
     if (!encoder.stdin.write(bytes)) await once(encoder.stdin, "drain");
     if (previewFrames.has(frame)) {
@@ -102,6 +111,7 @@ try {
     if (frame && frame % (spec.options.fps * 10) === 0)
       console.log(JSON.stringify({frames: frame, total: count}));
     if (errors.length) throw new Error(errors.join("\n"));
+    }
   }
   encoder.stdin.end();
   await exited;

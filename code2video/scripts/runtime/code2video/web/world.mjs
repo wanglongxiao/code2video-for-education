@@ -2,6 +2,7 @@
 import * as THREE from "/three.mjs";
 import {buildMath} from "/mathematics.mjs";
 import {digestiveModel} from "/digestion.mjs";
+import {farm} from "/farm.mjs";
 import {articulation, presenterRig} from "/presenter.mjs";
 import {performanceRig} from "/performance.mjs";
 
@@ -613,7 +614,7 @@ window.setupWorld = async spec => {
   presenters = (spec.media?.mouths || []).map((marks,i)=>{
     const map=spec.media?.performance?.[i],aspect=cast[i].width/cast[i].height;
     const lip=presenterRig(cast[i],marks,Math.min(spec.width*(map ? .34 : .265),spec.height*(map ? .72 : .42)*aspect));
-    return map?performanceRig(lip,map,aspect):lip;
+    return map?performanceRig(lip,map,aspect,marks):lip;
   });
   places = await Promise.all((spec.media?.backgrounds || []).map(load));
   renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true, alpha: !!places.length,
@@ -636,7 +637,8 @@ window.frameAt = t => {
       ["text", "solution_steps", "diagram"].includes(content.visual) ? "concept" :
       ["continental_drift", "oxidation"].includes(content.visual) ? "process" : "mathematics";
     const digestion=i=>{base();return digestiveModel(THREE,scene,camera,cfg,i)};
-    updateWorld = ({geometry, gravitation, tectonics, objects, concept, mathematics,digestion,
+    const farm_count=i=>{base();return farm(THREE,scene,camera,cfg,i)};
+    updateWorld = ({geometry, gravitation, tectonics, objects, concept, mathematics,digestion,farm_count,
       process: processWorld})[route](index);
   }
   const p = clamp((elapsed - .35) / Math.max(.1, duration - .8));
@@ -658,13 +660,15 @@ window.frameAt = t => {
   renderer.render(scene, camera); ctx.drawImage(renderer.domElement, 0, 0);
   const pose=articulation(cfg.media?.voice,index,t), opening=pose.open;
   if (cast.length) {
-    const slot=index % cast.length, image=cast[slot], rig=presenters[slot];
+    const direction=cfg.lesson.scenes[index].acting;
+    const slot=direction?.pose ?? index % cast.length, image=cast[slot], rig=presenters[slot];
     const full=!!cfg.media?.performance?.[slot];
     const scale = Math.min(w*(full?.34:rig ? .265 : .21)/image.width,h*(full?.72:rig ? .42 : .39)/image.height);
     const cw=image.width*scale,ch=image.height*scale,x=w*.035,y=h*(full?.83:.72)-ch;
     ctx.save(); ctx.shadowColor="rgba(0,0,0,.32)"; ctx.shadowBlur=h*.009;
     const track=cfg.media?.voice?.tracks[index];
-    ctx.shadowOffsetY=h*.006;ctx.drawImage(rig?rig(opening,pose.width,t,p,index,!!track&&t>=track.start&&t<track.end):image,x,y+(rig?0:Math.sin(t*2)*h*.003),cw,ch);ctx.restore();
+    const speechProgress=track?clamp((t-track.start)/(track.end-track.start)):p;
+    ctx.shadowOffsetY=h*.006;ctx.drawImage(rig?rig(opening,pose.width,t,p,index,!!track&&t>=track.start&&t<track.end,direction,speechProgress):image,x,y+(rig?0:Math.sin(t*2)*h*.003),cw,ch);ctx.restore();
   }
   if (beat) {
     ctx.save(); ctx.globalCompositeOperation="soft-light"; ctx.fillStyle=beat.color;
@@ -673,6 +677,14 @@ window.frameAt = t => {
     ctx.fillStyle=`rgba(12,15,18,${.24*d})`;ctx.fillRect(0,0,w,h);
   }
   overlay(index, elapsed, duration);
+  if(cfg.world==="farm_count"){
+    const zh=cfg.lesson.language==="zh", s=h/720;
+    const value=modelState.feet===null?(zh?"\u811a\u6570\u7ebf\u7d22  22":"Feet clue: 22"):
+      (zh?"\u6a21\u578b\u811a\u6570  ":"Model feet: ")+modelState.feet;
+    ctx.save();ctx.font=`600 ${24*s}px Arial, sans-serif`;ctx.textAlign="right";const tw=ctx.measureText(value).width;
+    ctx.fillStyle="#24594f";ctx.beginPath();ctx.roundRect(w-38*s-tw-30*s,30*s,tw+30*s,46*s,15*s);ctx.fill();
+    ctx.fillStyle="#fff3d8";ctx.fillText(value,w-53*s,61*s);ctx.restore();
+  }
   if(cfg.world==="digestion")for(const l of modelState.labels){
     const s=h/720;ctx.save();ctx.font=`600 ${21*s}px Arial,sans-serif`;ctx.textAlign=l.side>0?"left":"right";
     const tx=l.x*w+l.side*6*s,tw=ctx.measureText(l.name).width;
@@ -681,7 +693,7 @@ window.frameAt = t => {
   }
   return {jpeg: output.toDataURL("image/jpeg", .94).split(",")[1],
     state: {scene: index, shot: renderedShot, reference_beat: bi,
-      character: cast.length ? index % cast.length : null, mouth_open: Math.round(opening*1000)/1000,
+      character: cast.length ? (cfg.lesson.scenes[index].acting?.pose ?? index % cast.length) : null, mouth_open: Math.round(opening*1000)/1000,
       viseme:pose.shape,
       background: places.length ? index % places.length : null, ...modelState}};
 };

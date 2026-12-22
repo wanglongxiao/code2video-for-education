@@ -132,6 +132,10 @@ def prepare(lesson: Lesson, options: VideoOptions, cache: MediaCache, layout=Non
             raise ValueError("Spatial worlds use geometry; --reuse-artwork applies to explicit board lessons.")
     if lesson.level != options.level or lesson.language != options.language:
         raise ValueError("Lesson level/language must match the resolved video options.")
+    directed = any(s.acting for s in lesson.scenes)
+    if directed and (not cast or any(s.acting and s.acting.pose>=len(cast) for s in lesson.scenes)):
+        raise ValueError("Directed acting requires an available registered speaker pose for each selected index.")
+    scene_cast=[cast[s.acting.pose if s.acting else i%len(cast)] for i,s in enumerate(lesson.scenes)] if cast else []
     reused = {}
     if reuse is not None:
         reused, measured_layout = reusable_artwork(reuse, lesson, options, cache.service.settings.root)
@@ -177,7 +181,7 @@ def prepare(lesson: Lesson, options: VideoOptions, cache: MediaCache, layout=Non
             speech_options = {"language": SEED_LOCALES.get(options.language, options.language),
                               "speaker": speaker, "resource": options.resource}
             for i,scene in enumerate(lesson.scenes):
-                chosen=cast[i%len(cast)]["speaker"] if cast else speaker
+                chosen=scene_cast[i]["speaker"] if cast else speaker
                 speech_futures.append(workers.submit(cache.get,"speech.tts",scene.narration,
                     options={**speech_options,"speaker":chosen},identity={**identity,"speaker":chosen}))
         elif engine == "seed-audio":
@@ -189,12 +193,12 @@ def prepare(lesson: Lesson, options: VideoOptions, cache: MediaCache, layout=Non
                         "language": options.language}
             speech_futures = [workers.submit(cache.get, "modelark.audio",
                 f"Read the following text verbatim in {LANGUAGES[options.language]}. "
-                + (f"Use a {cast[i%len(cast)]['voice']} teaching voice. " if cast else "")
+                + (f"Use a {scene_cast[i]['voice']} teaching voice. " if cast else "")
                 +
                 "Use clear teaching narration only, without music, sound effects or added words.\n"
                 + scene.narration, identity=identity) for i,scene in enumerate(lesson.scenes)]
         artwork = {**reused, **{shot: future.result() for shot, future in image_futures.items()}}
-        speech = [{**future.result(), **({"casting":cast[i%len(cast)]} if cast else {})}
+        speech = [{**future.result(), **({"casting":scene_cast[i]} if cast else {})}
                   for i,future in enumerate(speech_futures)]
     durations = [asset["measurements"]["duration_seconds"] for asset in speech] if speech else [0] * len(lesson.scenes)
     timeline = build_timeline(durations, options.duration, options.fps)
@@ -223,13 +227,14 @@ def localize(lesson: Lesson, language: str, cache: MediaCache):
         return lesson
     if language not in LANGUAGES:
         raise ValueError("Unknown language.")
-    prompt = ("Translate the following teaching titles and narration into "
+    instruction = ("Translate the following teaching titles and narration into "
               f"{LANGUAGES[language]}. Keep it concise and speakable. Return only JSON with "
               "'title' and 'scenes', a list of objects with 'title' and 'narration'. "
-              "Preserve every factual statement and the scene order.\n"
-              + json.dumps({"title": lesson.title, "scenes": [
-                  {"title": scene.title, "narration": scene.narration} for scene in lesson.scenes]}))
-    key = hashlib.sha256(json.dumps({"prompt": prompt, "provider": provider_identity(
+              "Preserve every factual statement and the scene order.\n")
+    payload = {"title": lesson.title, "scenes": [
+                  {"title": scene.title, "narration": scene.narration} for scene in lesson.scenes]}
+    # Preserve existing translation cache keys while sending Unicode directly.
+    key = hashlib.sha256(json.dumps({"prompt": instruction + json.dumps(payload), "provider": provider_identity(
         cache.service, "text")}, sort_keys=True).encode()).hexdigest()
     path = cache.directory / f"translation-{key}.json"
     receipt_path = path.with_suffix(".receipt.json")
@@ -243,7 +248,8 @@ def localize(lesson: Lesson, language: str, cache: MediaCache):
         if cache.service.settings.mode != "live":
             raise RuntimeError("Translation is not cached; use --live or provide a translated lesson.")
         result = cache.service.execute(Command(capability="modelark.text", project="code2video",
-            prompt=prompt, client_request_key=f"translation-{key}"))
+            prompt=instruction + json.dumps(payload,ensure_ascii=False,separators=(",",":")),
+            client_request_key=f"translation-{key}"))
         if result.status != "passed":
             raise RuntimeError(f"Translation failed; original job {result.job_id}")
         receipt = {"job_id": result.job_id, "request_id": result.request_id,
@@ -399,27 +405,10 @@ def finish_render(prepared, root, directory, silent, diagnostics, started,
         start = segment["speech_start"] if prepared["speech"] else segment["start"]
         captions.append(f"{index + 1}\n{timestamp(start)} --> {timestamp(end)}\n{scene.narration}\n")
     (directory / "captions.srt").write_text("\n".join(captions))
-    from .runtime import load_settings
+    from .delivery.verify import inspect_final
     verify_started = time.monotonic()
-    measured = measure(load_settings(root=root), final, "video")
-    streams = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-show_streams",
-                                                  "-of", "json", str(final)]))["streams"]
-    actual_audio = any(s["codec_type"] == "audio" for s in streams)
-    if actual_audio != (options.sound == "on"):
-        raise RuntimeError("Final audio stream does not match the sound option.")
-    if abs(measured.measurements["duration_seconds"] - float(options.duration)) > 1 / options.fps + .03:
-        raise RuntimeError("Final video duration does not match the requested duration.")
-    if (measured.measurements["width"], measured.measurements["height"]) != (width, height):
-        raise RuntimeError("Final frame dimensions do not match the requested resolution.")
-    if measured.measurements["frames"] != frames:
-        raise RuntimeError("Final frame count does not match the requested timeline.")
-    acoustic = None
-    if actual_audio:
-        from .speech import silence_evidence
-        acoustic = silence_evidence(final, float(options.duration))
-        # Check every acoustic pause, including silence inside provider-produced segments.
-        if acoustic["max_silence_seconds"] > 3.0:
-            raise ValueError("Final acoustic silence exceeds 3 seconds; revise timing or narration.")
+    measured, acoustic = inspect_final(final, root, frames=frames, width=width, height=height,
+        duration=float(options.duration), fps=options.fps, sound=options.sound=="on")
     verify_seconds = time.monotonic() - verify_started
     manifest = {**prepared, "video": measured.model_dump(mode="json"), "previews": previews,
                 "delivered_artwork": delivered_artwork,

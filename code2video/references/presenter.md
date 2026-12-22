@@ -86,3 +86,32 @@ output remains available. This is a 2D puppet, not full 3D motion capture.
 Review the final video at native resolution, especially glasses, edges near
 the wrists and the resting mouth. Rendering uses the existing local WebGL
 runtime; a new generation service is not required for animation.
+
+## Direct a presenter through a lesson
+
+For a speaking lesson, put `acting` on each scene where intent matters:
+
+```json
+{"pose":1,"expression":"thinking","gesture":"chin_rest","start":0.2,"end":0.85}
+```
+
+`pose` is the zero-based index of a registered portrait. The same index selects
+that portrait's voice, mouth and motion map. Reuse any pose, in any order.
+One pose is held through the shot; switch at a scene cut in the narration gap.
+Split a scene at a sentence boundary if the hand configuration must change.
+`start`/`end` are fractions of the measured speech segment, **not word-level
+timestamps**. Align the peak of the gesture to the relevant question or reveal.
+`expression`: neutral, thinking, smile, surprise, approval. `gesture`: none,
+nod, thumbs_up, half_turn, raise_arm, palms_together, open_palms, point, clap,
+salute, chin_rest. Brows, mouth corners, nod and limb emphasis ease in and out;
+the original audio still drives the visemes. Clap pulses both forearms; start
+with opposing hands already close enough to meet. Keep half-turns nearly
+frontal so both lip corners remain visible.
+
+Hand signs and major silhouette changes rely on **matching pose artwork**.
+Never label a relaxed hand as a thumbs-up. Reuse uploads; if authorized, one
+reference-conditioned sheet can supply several consistent poses. Inspect the
+hands, eye direction and resting mouth, remove the backdrop, split and mark each
+pose before TTS. Without a prepared pose, use a feasible smaller gesture or
+disclose the missing motion. `acting` is optional; existing rigs keep the
+previous procedural behavior. Automatic rotation is used for undirected scenes.

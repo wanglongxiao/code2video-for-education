@@ -22,6 +22,8 @@
 
 > 用上传的角色做写实讲解人，保留眼镜和服装，配普通话女声。用因式分解和求根公式解 x² − 5x + 6 = 0，最后验根。讲到关键步骤时配合表情和手臂动作。
 
+> 用上传的卡通讲解人讲中文“鸡兔同笼”：8 个头、22 只脚。提问时思考，换动物时指向模型，验算时微笑肯定。复用同一角色的姿态和旁白，交付 MP4 和字幕。
+
 ## 功能与默认值
 
 | 设置 | 支持范围 | 不填写时 |
@@ -52,7 +54,9 @@
 ```bash
 uv run --project "$SKILL_DIR" python "$SKILL_DIR/scripts/run.py" generate \
   --topic "Pythagorean theorem" --level middle --backend harness \
-  --sound off --duration 30 --resolution 360p
+  --sound off --duration 30 --resolution 360p --brief
 ```
 
 看到 `video_verified` 并能播放 `outputs/code2video/` 下的 30 秒 MP4，即表示本地渲染可用。配音、识图等能力需要分别验证。
+
+`--brief` 适合 AI 终端：成功时只输出简短进度和报告路径，完整明细留在本地；不传此参数则打印详细结果。两种模式的画质与验收相同。需要指定动作时，使用教案的 `scene.acting` 选择已注册的姿态、表情、手势和强调时段；不指定时按场景轮换。原图中看不到的手形需要相符的姿态素材。

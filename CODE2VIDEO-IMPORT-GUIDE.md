@@ -1,6 +1,6 @@
 # Import code2video into an AI terminal
 
-Applies to `code2video.zip`, version **0.11.0**. For speaking portraits, see
+Applies to `code2video.zip`, version **0.13.0**. For speaking portraits, see
 `references/presenter.md` inside the imported Skill. For uploaded artwork or reference
 clips, see `references/production-media.md` inside the imported Skill.
 
@@ -36,7 +36,7 @@ a Skill installation:
 
 ```bash
 ARCHIVE="/absolute/path/to/code2video.zip"
-WORKSPACE="$HOME/code2video-demo-v0100"
+WORKSPACE="$HOME/code2video-demo-v0130"
 mkdir -p "$WORKSPACE/skills"
 unzip -n "$ARCHIVE" -d "$WORKSPACE/skills"
 cd "$WORKSPACE"
@@ -53,7 +53,7 @@ mixing versions.
 The extracted layout must be:
 
 ```text
-code2video-demo-v0100/
+code2video-demo-v0130/
   skills/
     code2video/
       SKILL.md
@@ -160,7 +160,7 @@ Then produce a real short silent video:
 ```bash
 uv run --project "$SKILL_DIR" python "$SKILL_DIR/scripts/run.py" generate \
   --topic "Pythagorean theorem" --level middle --backend harness \
-  --sound off --duration 30 --resolution 360p
+  --sound off --duration 30 --resolution 360p --brief
 ```
 
 This curated spatial lesson uses local geometry and local planning. It needs
@@ -174,6 +174,10 @@ outputs/code2video/<generated-run-directory>/
   captions.srt
   contact-sheet.jpg
 ```
+
+`--brief` keeps full receipts on disk and prints the report path. Run a
+standalone `preflight` for the full capability inventory; the brief mode
+still prints complete details for a blocked job.
 
 The silent video should be 30 seconds, 640 × 360, 24 fps. No audio stream is
 expected. Once this passes, the import and local renderer are working.

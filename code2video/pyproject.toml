@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "code2video-skill"
-version = "0.11.0"
+version = "0.13.0"
 description = "Portable teaching and solution video Skill for any academic subject"
 requires-python = ">=3.11"
 dependencies = [

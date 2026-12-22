@@ -22,6 +22,8 @@ The goal is to make video lessons easy to create across ages and subjects, with 
 
 > Use this character as a photorealistic teacher with a feminine Mandarin voice. Solve x² − 5x + 6 = 0 by factoring and with the quadratic formula. Include both roots and verify them. Add subtle facial expression and arm gestures while she speaks.
 
+> Use the uploaded illustrated guide to explain the eight-head, twenty-two-foot chicken-and-rabbit problem in Mandarin. Have her think at the question, point to the model during the swaps and smile at the final check. Reuse matching poses and narration; deliver the MP4 and captions.
+
 **Aim for about 3–4 minutes for a typical short lesson after setup.** That is a planning target, not a guarantee or measured average. Model response times, first-run installs, provider queues, video length, resolution, and complexity all affect the result.
 
 ## What it supports
@@ -61,6 +63,9 @@ For natural movement the host also measures visible eyes, brows, shoulders and
 limbs and passes `--presenter-motion`. With no map the CLI keeps lip-only
 animation. Matching a drawing to live-action style requires a reference-aware
 image tool; the default is to preserve supplied artwork.
+For a directed performance, `scene.acting` chooses a registered pose, expression,
+gesture and emphasis interval within a spoken scene. Without a direction the
+cast rotates by scene. Unseen hand shapes require matching artwork.
 Mouth shapes follow the final narration and return to rest in pauses without another model call. English alignment also uses the lesson transcript. See `references/presenter.md`
 inside the Skill for the CLI flags and supported poses.
 
@@ -78,11 +83,15 @@ After the [setup and preflight steps](CODE2VIDEO-IMPORT-GUIDE.md), run a local s
 ```bash
 uv run --project "$SKILL_DIR" python "$SKILL_DIR/scripts/run.py" generate \
   --topic "Pythagorean theorem" --level middle --backend harness \
-  --sound off --duration 30 --resolution 360p
+  --sound off --duration 30 --resolution 360p --brief
 ```
 
 To make **several videos in parallel**, ask the AI host to start one `generate` process per lesson in a separate job workspace, with its own output and cache. Start with two workers and adjust to the machine and provider limits. Within a lesson, image preparation and speech synthesis can also run concurrently. See the [parallel example](CODE2VIDEO-IMPORT-GUIDE.md#7-run-several-lessons-in-parallel).
 
 Code2Video saves model calls by using local geometry and code for the frames, keeping image generation to the shots that need it, and reusing working lesson, artwork, and speech assets. A preflight check, a reviewed lesson plan, and saved media receipts help prevent avoidable reruns. New topics and unfamiliar visuals still need a teaching and playback check.
+
+For an agent-driven run, add `--brief`: detailed receipts stay on disk and
+the terminal returns progress and the report path. Omit it for full terminal
+output. Both modes use the same frames, encoding settings and verification.
 
 If you are building lessons, star the repo to follow updates or open an issue with a topic, target age, and the animation you would like to see.

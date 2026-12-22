@@ -32,6 +32,8 @@ def resolve_world(lesson):
             chosen = "mixed"
     if chosen == "geometry" and kinds != {"triangle"}:
         raise ValueError("The geometry world requires triangle scenes with exact leg lengths.")
+    if chosen=="farm_count" and any(s.values!=[8,22] or s.stage not in range(4) for s in lesson.scenes):
+        raise ValueError("Farm count illustrates the reviewed eight-head, twenty-two-foot example in stages 0–3.")
     if chosen == "objects" and not all(scene.demonstration for scene in lesson.scenes):
         raise ValueError("The objects world requires a demonstration in every scene.")
     if chosen in {"gravitation", "tectonics"} and len(lesson.scenes) != 3:
@@ -58,6 +60,7 @@ def coverage(lesson):
         "process": ("wide", "detail", "overhead"),
         "mixed": ("wide", "detail", "overhead"),
         "digestion": ("wide","detail","section"),
+        "farm_count": ("wide","detail"),
     }
     choices = defaults.get(world, ("wide",))
     return [scene.shot if scene.shot != "auto" else choices[i % len(choices)]

@@ -24,6 +24,8 @@ def main(argv=None):
     parser.add_argument("--for", choices=actions, dest="target", help="Action to check with preflight.")
     parser.add_argument("--capabilities", type=Path, help="Host capability and installation policy JSON.")
     parser.add_argument("--live", action="store_true", help="Allow real provider calls.")
+    parser.add_argument("--brief", action="store_true",
+                        help="Print compact progress and report paths for production; keep detailed receipts on disk.")
     parser.add_argument("--level", choices=["preschool", "elementary", "middle", "university", "graduate"],
                         default="elementary")
     parser.add_argument("--subject", default="auto", help="Any academic subject; inferred when omitted.")
@@ -100,7 +102,10 @@ def main(argv=None):
                           "reason": "Invalid or unreadable capability, task or runtime configuration.",
                           "error_type": type(exc).__name__}), file=sys.stderr)
         return 2
-    print(json.dumps({"event": "preflight", **checks}), file=sys.stdout if preview else sys.stderr, flush=True)
+    displayed=checks
+    if args.brief and not preview and checks["status"]!="blocked":
+        displayed={k:checks[k] for k in ("status","action","backend","missing")}
+    print(json.dumps({"event": "preflight", **displayed}), file=sys.stdout if preview else sys.stderr, flush=True)
     if preview or checks["status"] == "blocked":
         return 2 if checks["status"] == "blocked" else 0
     if args.action == "verify-provider":
@@ -306,7 +311,11 @@ def main(argv=None):
                    "media_usage": [usage_summary(item) for item in prepared_items],
                    "results": results, "prepared_receipt": str(receipt)}
         (args.output / f"validation-{service.run_id}.json").write_text(json.dumps(summary, indent=2))
-        print(json.dumps(summary, indent=2), flush=True)
+        if args.brief:
+            print(json.dumps({"status":"passed","elapsed_seconds":summary["elapsed_seconds"],
+                              "report":str(args.output/f"validation-{service.run_id}.json")}),flush=True)
+        else:
+            print(json.dumps(summary, indent=2), flush=True)
     return 0
 
 

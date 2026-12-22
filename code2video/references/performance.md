@@ -65,3 +65,15 @@ from first-generation end-to-end time. Repeat local timings only enough to
 resolve meaningful variance; do not repeatedly call external models for a
 benchmark. Prompt character or byte reduction is not a token-count measurement.
 Missing provider token counters and host conversation usage remain unknown.
+
+## Portable delivery
+
+Use `generate --brief` to avoid reading the complete validation receipt into
+the host's context after every successful run. Detailed usage and artifact
+paths remain in the report. The browser transfers consecutive frames in
+pixel-bounded batches, preserving the per-frame JPEG quality, H.264 settings
+and order. Final verification probes stream metadata once, then decodes the
+entire file, counts actual output frames and detects acoustic silence in that
+same FFmpeg pass. Neither operation relies on a declared container frame count.
+Translation requests use compact UTF-8 content and still reuse older cached
+translations with the same source, instructions and provider.

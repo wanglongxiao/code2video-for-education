@@ -30,12 +30,15 @@ Resolve this directory as `SKILL_DIR`; run from the user's output workspace:
 
 ```bash
 uv run --project "$SKILL_DIR" python "$SKILL_DIR/scripts/run.py" generate \
-  --live --topic trigonometry --level middle
+  --live --brief --topic trigonometry --level middle
 ```
 
 `generate` includes planning and cache lookup. Use `plan` for provider-free
 route inspection, or `compile` when an unfamiliar lesson needs review before
 media calls; do not run all three for every known, reviewed input.
+Use `--brief` for agent-driven production. Read the reported validation JSON or
+manifest only when its details are needed. Blocked checks still print the full
+diagnosis; successful preflight and verification still run in full.
 
 The caller determines image and language models. Command-line selections take
 precedence over caller environment, then workspace configuration, then defaults.
@@ -77,6 +80,9 @@ mouth during a syllable, a pause and a scene change before delivery.
 For an expressive speaking role, measure the eyes, brows, head, shoulders and
 visible limbs on the final registered image; supply `--presenter-motion` as
 described in the presenter reference. Never hallucinate a cropped joint.
+Direct deliberate actions with `scene.acting`: choose a matching registered
+key pose, then time its expression and movement to the narration. A hand with
+unseen fingers needs a reviewed matching pose, not a large texture stretch.
 If a user requests live-action styling for an illustration, use an authorized
 reference-conditioned image tool once, preserve the character design, review
 the new portrait and register *its* landmarks. A style flag alone cannot turn
