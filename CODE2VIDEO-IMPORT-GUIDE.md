@@ -1,6 +1,6 @@
 # Import code2video into an AI terminal
 
-Applies to `code2video.zip`, version **0.13.0**. For speaking portraits, see
+Applies to `code2video.zip`, version **0.14.0**. For speaking portraits, see
 `references/presenter.md` inside the imported Skill. For uploaded artwork or reference
 clips, see `references/production-media.md` inside the imported Skill.
 
@@ -11,6 +11,10 @@ are not supported. The default frame is warm, Pixar-style and 1280 × 720.
 For expressions and gestures, have the host mark visible joints in the final
 portrait and supply `--presenter-motion` alongside the registered mouth.
 Use only lip sync if no reliable motion landmarks are available.
+Plain-background removal needs no extra installation. For a complex backdrop
+pass a reviewed same-size grayscale PNG via `--presenter-mask`. Alternatively,
+if installation is permitted, install `onnxruntime` in the Skill interpreter
+and point `CODE2VIDEO_MATTE_MODEL` at a trusted local U2NetP ONNX file.
 
 The target terminal must be able to read local files and run shell commands.
 The normal workflow is: extract the Skill, load `SKILL.md`, check host capabilities, install missing dependencies if permitted,
@@ -36,7 +40,7 @@ a Skill installation:
 
 ```bash
 ARCHIVE="/absolute/path/to/code2video.zip"
-WORKSPACE="$HOME/code2video-demo-v0130"
+WORKSPACE="$HOME/code2video-demo-v0140"
 mkdir -p "$WORKSPACE/skills"
 unzip -n "$ARCHIVE" -d "$WORKSPACE/skills"
 cd "$WORKSPACE"
@@ -53,7 +57,7 @@ mixing versions.
 The extracted layout must be:
 
 ```text
-code2video-demo-v0130/
+code2video-demo-v0140/
   skills/
     code2video/
       SKILL.md

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.14.0 — 2026-12-22
+
+- Isolate speaking portraits before mouth and body registration while preserving
+  the upright canvas. Keep valid input alpha, remove simple edge-connected
+  backdrops locally, or use a reviewed grayscale mask or optional offline
+  U2NetP model for complex scenes. No segmentation service or vendor SDK is required.
+- Keep scenery and decorative cast images unchanged. Unusable masks and
+  unsupported backgrounds fail before speech synthesis.
+
 ## 0.13.0 — 2026-12-22
 
 - Transfer consecutive frames in bounded batches and wait for renderer readiness

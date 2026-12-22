@@ -29,18 +29,25 @@ def store(root, data, suffix):
     return key
 
 
-def image_asset(root, source):
+def image_asset(root, source, *, presenter=False, mask=None):
     path = Path(source).resolve(strict=True)
     with Image.open(path, formats=("PNG", "JPEG", "WEBP")) as im:
         if im.width * im.height > 24_000_000 or getattr(im, "n_frames", 1) != 1:
             raise ValueError("Supply a single image of at most 24 megapixels.")
         image = ImageOps.exif_transpose(im).convert("RGBA")
+        extra={}
+        if presenter:
+            from .matte import apply_matte
+            # Masks are registered in original upright coordinates. Bound the
+            # automatic flood fill to the same resolution as delivered textures.
+            if mask is None:image.thumbnail((1600,1600),Image.Resampling.LANCZOS)
+            image,extra["matte"]=apply_matte(image,mask)
         image.thumbnail((1600, 1600), Image.Resampling.LANCZOS)
         image.info.clear()
         encoded = io.BytesIO()
         image.save(encoded, format="PNG")
     return {"texture": store(root, encoded.getvalue(), ".png"), "source_sha256": digest(path),
-            "size": image.size}
+            "size": image.size, **extra}
 
 
 def video_profile(root, source):
@@ -88,10 +95,13 @@ def video_profile(root, source):
             "storyboard": store(root, encoded.getvalue(), ".jpg")}
 
 
-def collect(root, characters, backgrounds, reference):
+def collect(root, characters, backgrounds, reference, *, presenters=False, masks=()):
     if max(len(characters), len(backgrounds)) > 8:
         raise ValueError("Supply at most eight images per role.")
-    return {"characters": [image_asset(root, p) for p in characters],
+    if masks and (not presenters or len(masks)!=len(characters)):
+        raise ValueError("Provide one registered mask per presenter or omit all masks.")
+    return {"characters": [image_asset(root,p,presenter=presenters,mask=masks[i] if masks else None)
+                           for i,p in enumerate(characters)],
             "backgrounds": [image_asset(root, p) for p in backgrounds],
             "reference": video_profile(root, reference) if reference else None}
 

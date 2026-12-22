@@ -24,6 +24,8 @@ The goal is to make video lessons easy to create across ages and subjects, with 
 
 > Use the uploaded illustrated guide to explain the eight-head, twenty-two-foot chicken-and-rabbit problem in Mandarin. Have her think at the question, point to the model during the swaps and smile at the final check. Reuse matching poses and narration; deliver the MP4 and captions.
 
+> Use my uploaded teacher as the narrator. Remove the photo background, keep her glasses and white shirt, and use a feminine Mandarin voice. Explain why swapping a chicken for a rabbit adds two feet. Check the cutout and lip sync before delivery.
+
 **Aim for about 3–4 minutes for a typical short lesson after setup.** That is a planning target, not a guarantee or measured average. Model response times, first-run installs, provider queues, video length, resolution, and complexity all affect the result.
 
 ## What it supports
@@ -63,6 +65,10 @@ For natural movement the host also measures visible eyes, brows, shoulders and
 limbs and passes `--presenter-motion`. With no map the CLI keeps lip-only
 animation. Matching a drawing to live-action style requires a reference-aware
 image tool; the default is to preserve supplied artwork.
+Speaking portraits now get a transparent background by default. Clean alpha
+is reused; a simple backdrop is removed locally. For busy backgrounds use
+a reviewed `--presenter-mask` or optional local U2NetP segmentation. No model
+download or image upload is implicit. Ordinary background images are unchanged.
 For a directed performance, `scene.acting` chooses a registered pose, expression,
 gesture and emphasis interval within a spoken scene. Without a direction the
 cast rotates by scene. Unseen hand shapes require matching artwork.

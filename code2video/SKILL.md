@@ -69,6 +69,11 @@ Before synthesizing a speaking character, inspect the upload and resolve a
 voice casting direction for the requested language. Prefer supplied character
 metadata or an explicit voice preference. For a fictional illustration the host
 may choose a masculine or feminine performance as a creative casting decision.
+Remove the background of every speaking pose before registering motion. Preserve
+existing alpha; use local edge extraction for plain backgrounds, or a reviewed
+grayscale mask / configured offline U2NetP for complex backgrounds. Inspect
+the result on a contrasting backdrop, including glasses, hair and white fabric.
+Use the original upright canvas; never crop individual poses independently.
 Do not identify a real person's gender from appearance. If the intended voice
 is ambiguous, ask for the voice preference; do not silently use the default
 speaker. Pass the reviewed direction via `--presenter-voice` per image.

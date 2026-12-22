@@ -1,5 +1,27 @@
 # Make an uploaded character speak
 
+## Isolate the presenter first
+
+`--presenter-image` (or a cast registered with `--speaker-mouth`) uses a
+transparent RGBA texture even if the source was a JPEG. Existing usable
+alpha is retained. For mostly uniform backdrops the default is a local
+edge-connected mask: an enclosed white shirt or eye is not keyed by color.
+For other backdrops supply one `--presenter-mask mask.png` per pose, or install
+`onnxruntime` in the Skill Python environment and set `CODE2VIDEO_MATTE_MODEL`
+to a trusted local U2NetP ONNX file. The Skill never fetches model weights
+or uploads portraits for segmentation. Unsupported backdrops without either
+route stop before TTS. A supplied mask takes precedence: a single grayscale
+PNG, white subject and black background, same upright dimensions and padding.
+Soft edges are allowed. Decorative characters and background uploads keep
+their original appearance. The cast record includes the selected `matte` method.
+
+Check the normalized texture on both light and dark surfaces, especially eyes,
+hair, hands and clothing that touches the backdrop. The border heuristic and
+salience model cannot guarantee identity separation in a crowd; use a reviewed
+mask when the initial cut is wrong. Do not change the canvas for lip landmarks.
+
+## Register the mouth and casting
+
 Treat “use this person to explain” as a speaking role. With the host's image
 viewer or authorized vision capability, inspect the upright original image.
 Choose the left corner, center and right corner of the **resting lip seam** in

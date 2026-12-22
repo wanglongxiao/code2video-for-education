@@ -71,7 +71,11 @@ def main(argv=None):
     parser.add_argument("--voice-catalog", type=Path, help="Caller-reviewed voice IDs, presentation and languages.")
     parser.add_argument("--presenter-motion",type=Path,action="append",default=[],
                         help="One JSON file of visible face and body landmarks per speaking portrait.")
+    parser.add_argument("--presenter-mask",type=Path,action="append",default=[],
+                        help="Optional upright grayscale PNG mask per presenter; white keeps the subject.")
     args = parser.parse_args(argv)
+    if args.presenter_mask and (not args.speaker_mouth or len(args.presenter_mask)!=len(args.speaker_mouth)):
+        parser.error("Supply one --presenter-mask per registered speaker.")
     if args.presenter_motion and len(args.presenter_motion)!=len(args.speaker_mouth):
         parser.error("Supply one motion map per registered speaker.")
     if args.presenter_voice and not args.speaker_mouth:
@@ -122,7 +126,8 @@ def main(argv=None):
         if args.action not in {"plan", "generate"} or args.presentation == "board" or args.reuse_artwork or args.layout:
             parser.error("Production media requires spatial plan/generate; render reuses prepared inputs.")
         from .visuals.uploads import collect, asset_dir
-        media = collect(PROJECT_ROOT, args.character_image, args.background_image, args.reference_video)
+        media = collect(PROJECT_ROOT, args.character_image, args.background_image, args.reference_video,
+                        presenters=bool(args.speaker_mouth), masks=args.presenter_mask)
         if args.speaker_mouth:
             from .visuals.presenter import landmark_triplet
             for record, mark in zip(media["characters"], args.speaker_mouth, strict=True):
