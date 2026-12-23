@@ -18,7 +18,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 PROJECT_ROOT = Path(os.environ.get("CODE2VIDEO_WORKSPACE", os.getcwd())).resolve()
 DEFAULT_IMAGE_MODEL = "dola-seedream-5-0-flash-26091"
-DEFAULT_LLM_MODEL = "dola-seed-evolving"
+DEFAULT_LLM_MODEL = "deepseek-v4-1-flash-261214"
+DEFAULT_MODELARK_BASE = "https://ark.ap-southeast.bytepluses.com/api/v3"
 
 
 class Command(BaseModel):
@@ -90,7 +91,7 @@ def resolve_models(values):
                               default=first("CODE2VIDEO_LLM_MODEL", "LLM_MODEL", "OPENAI_MODEL",
                                             "LLM_ENDPOINT", "AGENT_ENDPOINT", default=DEFAULT_LLM_MODEL)),
         "CODE2VIDEO_REASONING_EFFORT": first("CODE2VIDEO_REASONING_EFFORT", "REASONING_EFFORT",
-                                            default="low"),
+                                            default="high"),
     }
 
 
@@ -105,7 +106,7 @@ def load_settings(*, root=PROJECT_ROOT, mode="offline", overrides=None):
                "CODE2VIDEO_SPEECH_BASE_URL", "CODE2VIDEO_SPEECH_API_KEY",
                "CODE2VIDEO_SPEECH_PROTOCOL", "SPEECH_BASE_URL", "SPEECH_APIKEY", "SPEECH_APPID",
                "CODE2VIDEO_IMAGE_SIZE",
-               "CODE2VIDEO_TIMEOUT", "OPENAI_BASE_URL", "OPENAI_API_KEY", "OPENAI_MODEL",
+               "CODE2VIDEO_TIMEOUT", "CODE2VIDEO_MEDIA_WORKERS", "OPENAI_BASE_URL", "OPENAI_API_KEY", "OPENAI_MODEL",
                "IMAGE_MODEL", "LLM_MODEL", "VISION_MODEL", "REASONING_EFFORT",
                "IMAGE_ENDPOINT", "LLM_ENDPOINT", "VLM_ENDPOINT", "AGENT_ENDPOINT",
                "MODELARK_BASE_URL", "MODELARK_APIKEY", "SPEECH_TTS_RESOURCE_ID", "SPEECH_TTS_SPEAKER",
@@ -129,7 +130,7 @@ def load_settings(*, root=PROJECT_ROOT, mode="offline", overrides=None):
                 break
     if not any(tier.get(name) for tier in (overrides or {}, process, local)
                for name in model_names["VLM_ENDPOINT"]):
-        selected["VLM_ENDPOINT"] = selected["LLM_ENDPOINT"]
+        selected["VLM_ENDPOINT"] = DEFAULT_LLM_MODEL
     values.update(selected)
     values["CODE2VIDEO_AUDIO_MODEL"] = (values.get("CODE2VIDEO_AUDIO_MODEL") or
                                         values.get("AUDIO_ENDPOINT") or "seed-audio-1.5")
@@ -143,6 +144,10 @@ def load_settings(*, root=PROJECT_ROOT, mode="offline", overrides=None):
     if protocol not in {"seed-speech", "openai"}:
         raise ValueError("Speech protocol must be auto, seed-speech or openai.")
     values["CODE2VIDEO_SPEECH_PROTOCOL"] = protocol
+    if not any(values.get(k) for k in ("CODE2VIDEO_BASE_URL","OPENAI_BASE_URL","MODELARK_BASE_URL")):
+        # The default route is ModelArk. No key is ever borrowed for an
+        # explicitly configured foreign URL.
+        values["MODELARK_BASE_URL"] = DEFAULT_MODELARK_BASE
     backend = values.get("CODE2VIDEO_BACKEND", "auto")
     if backend == "auto":
         if (values.get("CODE2VIDEO_BASE_URL") or values.get("OPENAI_BASE_URL") or

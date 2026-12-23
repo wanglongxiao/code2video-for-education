@@ -3,17 +3,23 @@ import ast
 import json
 from pathlib import Path
 import sys
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from PIL import Image
 
 from ..contracts import VideoOptions
 from ..runtime import Command, CommandService, digest, load_settings
 from ..speech import SEED_LOCALES, select_engine, silence_evidence
+from ..startup.preflight import provider_binding
 
 
 def validate_sample(kind, result, root):
     if result.status != "passed":
         raise ValueError("Missing successful provider receipt.")
+    if kind == "vision":
+        if result.data.get("text","").strip().strip(".").lower()!="red square":
+            raise ValueError("Vision sample did not identify the test image.")
+        return
     if kind == "coding":
         text = result.data.get("text", "").strip()
         if text.startswith("```"):
@@ -44,18 +50,28 @@ def validate_sample(kind, result, root):
 def verify(args, root, profile):
     overrides = {"CODE2VIDEO_BACKEND": "openai"}
     for key, v in (("CODE2VIDEO_LLM_MODEL", args.llm_model), ("CODE2VIDEO_IMAGE_MODEL", args.image_model),
+                   ("CODE2VIDEO_VISION_MODEL",args.vision_model),("CODE2VIDEO_REASONING_EFFORT",args.reasoning_effort),
                    ("CODE2VIDEO_AUDIO_MODEL", args.audio_model), ("SPEECH_TTS_SPEAKER", args.speaker),
                    ("CODE2VIDEO_SEED_SPEECH_LANGUAGES", args.seed_languages)):
         if v:
             overrides[key] = v
     settings = load_settings(root=root, mode="live", overrides=overrides)
-    updated = dict(profile) if profile.get("backend") == "openai" else {"backend": "openai"}
+    bound=provider_binding(settings)
+    updated = dict(profile) if profile.get("backend") == "openai" and profile.get("binding")==bound else {"backend": "openai"}
+    updated["binding"]=bound
     with CommandService(settings) as service:
-        for k in dict.fromkeys(args.check):
-            try:
+        def sample(k):
                 if k == "coding":
                     command = Command(capability="modelark.text", prompt=
                         "Output only Python: def triple(x): followed by a single return x * 3. No annotations.")
+                elif k == "vision":
+                    path=service.directory/"vision-probe.png"
+                    picture=Image.new("RGB",(192,192),"white")
+                    from PIL import ImageDraw
+                    ImageDraw.Draw(picture).rectangle((48,48,144,144),fill="red")
+                    picture.save(path)
+                    command=Command(capability="modelark.vlm",prompt="Name the color and shape. Reply only: color shape.",
+                                    asset=str(path),asset_sha256=digest(path))
                 elif k == "image":
                     command = Command(capability="modelark.image", prompt="One blue circle on white.")
                 else:
@@ -70,11 +86,20 @@ def verify(args, root, profile):
                         "language": SEED_LOCALES.get(options.language, options.language), "resource": options.resource})
                 result = service.execute(command)
                 validate_sample(k, result, root)
-                updated[k] = "tested"
-            except Exception as exc:
-                # Never print a raw HTTP error, URL, model reply or credential.
-                print(json.dumps({"event": "provider_check_failed", "capability": k,
-                                  "error_type": type(exc).__name__}), file=sys.stderr)
-                return 2
+                return k
+        failed=False
+        with ThreadPoolExecutor(max_workers=4) as workers:
+            futures={workers.submit(sample,k):k for k in dict.fromkeys(args.check)}
+            for future in as_completed(futures):
+                k=futures[future]
+                try:
+                    updated[future.result()]="tested"
+                except Exception as exc:
+                    failed=True;updated[k]="unavailable"
+                    # No HTTP bodies, endpoints or authorization values in output.
+                    print(json.dumps({"event":"provider_check_failed","capability":k,
+                        "error_type":type(exc).__name__,
+                        "remediation":"Check the selected ModelArk model access and API key in local configuration; never paste secrets into chat."}),
+                        file=sys.stderr)
     print(json.dumps(updated))
-    return 0
+    return 2 if failed else 0

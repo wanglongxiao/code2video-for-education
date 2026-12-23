@@ -34,7 +34,7 @@ def select_engine(options, system=None, settings=None):
         return "seed-speech"
     if options.speech_provider == "seed-audio":
         return "seed-audio"
-    return "seed-speech" if options.resolved().language in seed_coverage(options, settings) else "seed-audio"
+    return "seed-audio"
 
 
 def silence_evidence(path, duration):

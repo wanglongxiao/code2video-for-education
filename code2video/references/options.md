@@ -6,7 +6,7 @@
 | subject | any short subject name, auto | infer from input |
 | difficulty | easy, standard, advanced | standard |
 | tone | warm (default), cool, neutral, auto | warm for elementary; cool for university/advanced; neutral otherwise |
-| style | cartoon, pixar (default), comic, realistic, auto | pixar for elementary; realistic for university/advanced; comic otherwise |
+| style | cartoon, pixar (default), 3d, realistic, comic (legacy), auto | pixar for elementary; realistic for university/advanced; comic otherwise |
 | duration | 30 through 300 seconds, auto | measured narration plus short transitions; 60 seconds with sound off |
 | ratio | 1:1, 1:2, 2:1, 4:3, 3:4, 16:9, 9:16, 3:2, 2:3, 21:9, 9:21, auto | 16:9 |
 | resolution | 360p, 480p, 720p, 1080p, 2K, 4K, auto | 720p |
@@ -14,10 +14,11 @@
 | language | codes below, auto | English |
 | speaker | resource-compatible Seed Speech voice ID | ordinary narration: caller voice, otherwise `zh_female_vv_uranus_bigtts`; speaking portraits require a reviewed language-compatible cast |
 | resource | Seed-Speech resource ID | seed-tts-2.0 |
-| speech_provider | auto, seed-speech, seed-audio | Seed Speech when covered; Seed Audio otherwise |
+| speech_provider | auto, seed-speech, seed-audio | Seed Audio 1.5; Seed Speech only if explicitly selected |
 | fps | 12 through 60, Python/options JSON | 24 |
 
-`pixar` selects polished 3D animation styling; `comic` selects 2D comic styling.
+`pixar` selects polished family-animation styling; `3d` preserves physically
+shaded textures and materials; `comic` retains legacy 2D comic styling.
 Resolution is the short edge: 360, 480, 720, 1080, 1440, or 2160 pixels.
 Dimensions are rounded to even values for H.264. For example, 720p with 9:16
 is 720 × 1280, and 720p with 16:9 is 1280 × 720.

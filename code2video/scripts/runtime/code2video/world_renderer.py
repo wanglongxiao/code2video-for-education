@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import json
+import re
 from pathlib import Path
 import time
 import uuid
@@ -38,7 +39,8 @@ def render_world(prepared, root, output_root):
     if len(set(shots)) < 2:
         raise ValueError("Spatial lessons need at least two purposeful camera compositions.")
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:6]
-    directory = output_root / f"{lesson.level}-{stamp}"
+    slug=re.sub(r"[^a-z0-9]+","-",lesson.id.lower()).strip("-")[:48] or lesson.level
+    directory = output_root / f"{slug}-{lesson.level}-{stamp}"
     directory.mkdir(parents=True)
     diagnostics = cache_directory(root) / "render-logs" / directory.name
     diagnostics.mkdir(parents=True, exist_ok=True)

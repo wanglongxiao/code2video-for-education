@@ -28,7 +28,7 @@ class VideoOptions(BaseModel):
     subject: str = Field(default="auto", min_length=1, max_length=80)
     difficulty: Literal["easy", "standard", "advanced"] = "standard"
     tone: Literal["auto", "warm", "cool", "neutral"] = "warm"
-    style: Literal["auto", "cartoon", "pixar", "comic", "realistic"] = "pixar"
+    style: Literal["auto", "cartoon", "pixar", "3d", "comic", "realistic"] = "pixar"
     duration: float | Literal["auto"] = "auto"
     ratio: str = "auto"
     resolution: str = "auto"

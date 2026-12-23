@@ -111,7 +111,7 @@ def render_media(root, media):
         key = record["texture"]
         if not re.fullmatch("[0-9a-f]{64}", key):
             raise ValueError("Invalid production texture identifier.")
-        path = asset_dir(root) / (key + ".png")
+        path = Path(record["path"]) if record.get("path") else asset_dir(root) / (key + ".png")
         if not path.exists() or digest(path) != key:
             raise ValueError("Production texture missing or changed; supply the source images again.")
         return "data:image/png;base64," + base64.b64encode(path.read_bytes()).decode()

@@ -7,11 +7,16 @@ import hashlib
 import json
 from pathlib import Path
 import threading
+import time
 import uuid
 
 import httpx
 
 from ..runtime import Asset, Command, Result, digest, measure
+
+
+class RateLimitRejected(RuntimeError):
+    """The server explicitly rejected the submission without accepting a job."""
 
 
 class PortableService:
@@ -33,10 +38,16 @@ class PortableService:
     def model(self, capability):
         if capability == "speech.tts":
             return self.settings.get("CODE2VIDEO_TTS_MODEL") or "seed-speech"
-        return self.settings.get("IMAGE_ENDPOINT" if capability == "modelark.image" else
+        selected = self.settings.get("IMAGE_ENDPOINT" if capability == "modelark.image" else
                                  "VLM_ENDPOINT" if capability == "modelark.vlm" else
                                  "CODE2VIDEO_AUDIO_MODEL" if capability == "modelark.audio" else
                                  "LLM_ENDPOINT")
+        from urllib.parse import urlparse
+        base=(self.settings.get("CODE2VIDEO_IMAGE_BASE_URL") if capability=="modelark.image" else "") or self.settings.get("CODE2VIDEO_BASE_URL")
+        if self.settings.backend=="openai" and (urlparse(base).hostname or "").endswith(".bytepluses.com"):
+            selected={"dola-seedream-5-0-flash-26091":"dola-seedream-5-0-flash-260915",
+                      "seed-audio-1.5":"dola-seed-audio-1-5-261128"}.get(selected,selected)
+        return selected
 
     def execute(self, command):
         command = Command.model_validate(command)
@@ -77,13 +88,18 @@ class PortableService:
                 raise ValueError("Input asset is missing or its SHA-256 changed.")
         if self.settings.backend == "harness":
             return self.harness(command, key, record)
-        if intent.exists():
+        previous=json.loads(intent.read_text()) if intent.exists() else {}
+        if previous and previous.get("state")!="rate_limit_rejected":
             raise RuntimeError(f"Original submission {key} is uncertain or failed. "
                                f"Inspect {intent}; no duplicate POST was sent.")
         self.write(intent, {"state": "submitting", "job_id": key,
                             "capability": command.capability, "model": self.model(command.capability)})
         try:
             result = self.openai(command, key)
+        except RateLimitRejected:
+            self.write(intent, {"state":"rate_limit_rejected","job_id":key,
+                                "capability":command.capability,"http_status":429})
+            raise
         except Exception as error:
             self.write(intent, {"state": "submission_unknown_or_failed", "job_id": key,
                                 "capability": command.capability,
@@ -168,7 +184,7 @@ class PortableService:
                                {"type": "image_url", "image_url": {
                                    "url": "data:image/png;base64," + encoded}}]
                 body = {"model": model, "messages": [{"role": "user", "content": content}],
-                        "reasoning_effort": self.settings.get("CODE2VIDEO_REASONING_EFFORT", "low")}
+                        "reasoning_effort": self.settings.get("CODE2VIDEO_REASONING_EFFORT", "high")}
                 endpoint = "/chat/completions"
             elif image:
                 body = {"model": model, "prompt": command.prompt, "n": 1,
@@ -192,7 +208,14 @@ class PortableService:
                 endpoint = "/contents/generations"
             else:
                 raise ValueError("Unsupported portable capability.")
-            response = client.post(base.rstrip("/") + endpoint, json=body)
+            for attempt in range(3):
+                response = client.post(base.rstrip("/") + endpoint, json=body)
+                if response.status_code!=429:break
+                if attempt==2:raise RateLimitRejected(f"Provider rate limit; original rejected job {key}.")
+                try:delay=float(response.headers.get("retry-after",2**(attempt+1)))
+                except ValueError:delay=2**(attempt+1)
+                if delay>20:raise RateLimitRejected(f"Provider rate limit; retry later with original job {key}.")
+                time.sleep(max(.5,delay))
             if response.status_code >= 400:
                 raise RuntimeError(f"Provider HTTP {response.status_code}; original job {key}.")
             request_id = response.headers.get("x-request-id")

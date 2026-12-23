@@ -18,6 +18,7 @@ def art_profile(lesson):
 def image_prompt(lesson: Lesson, options: VideoOptions, shot="classroom"):
     look = {"cartoon": "expressive stylized animation with dimensional forms",
             "pixar": "polished 3D family animation still with tactile materials",
+            "3d": "dimensional animation with physically shaded objects, contact shadows and perspective",
             "comic": "cinematic ink illustration with volumetric light and cubical room depth",
             "realistic": "cinematic editorial photograph with natural detail"}[options.style]
     tone = {"warm": "warm amber and cream", "cool": "cool slate and teal",

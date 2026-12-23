@@ -59,7 +59,10 @@ inspect a fictional design and choose a matching performance. Clarify ambiguous
 or real-person cases if the voice is unspecified. Never infer it from a
 filename or classify a real person's identity from their features.
 
-Native Seed Speech includes a small [published voice catalog](https://docs.byteplus.com/en/docs/byteplusvoice/voicelist).
+The default Seed Audio route receives the reviewed voice direction in its
+narration prompt. It does not use legacy speaker IDs or guarantee an identical
+speaker identity across requests. Listen to the completed lesson.
+Optional native Seed Speech includes a small [published voice catalog](https://docs.byteplus.com/en/docs/byteplusvoice/voicelist).
 For other languages or services, pass `--voice-catalog voices.json` with the
 selected service's actual metadata, for example
 `[{"id":"provider-voice-id","voice":"neutral","languages":["en"],"resource":"seed-tts-2.0"}]`.

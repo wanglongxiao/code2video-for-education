@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 import hashlib
 import json
 import math
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -29,6 +30,7 @@ def run_process(args, log: Path, timeout=600):
 class MediaCache:
     def __init__(self, service: CommandService):
         self.service = service
+        self.capability_report = None
         self.directory = service.settings.local / "code2video" / "cache"
         self.directory.mkdir(parents=True, exist_ok=True)
         self.lock = threading.Lock()
@@ -147,8 +149,6 @@ def prepare(lesson: Lesson, options: VideoOptions, cache: MediaCache, layout=Non
     if options.sound == "on":
         from .speech import select_engine
         engine = cast[0]["engine"] if cast else select_engine(options, settings=cache.service.settings)
-        if engine == "seed-audio" and options.speech_provider == "auto":
-            fallback = f"{options.language} is outside the declared Seed Speech resource/voice coverage."
     if engine == "seed-speech":
         legacy_speech = getattr(cache.service.settings, "backend", "byteplus") == "byteplus"
         configured = cache.service.settings.get("SPEECH_TTS_SPEAKER")
@@ -160,7 +160,11 @@ def prepare(lesson: Lesson, options: VideoOptions, cache: MediaCache, layout=Non
             raise ValueError("Pipeline speaker/resource must match this service's explicit configuration.")
     else:
         speaker = None
-    with ThreadPoolExecutor(max_workers=5) as workers:
+    needs_media=engine!="off" or not world and not reuse
+    media_settings=getattr(getattr(cache,"service",None),"settings",None) if needs_media else None
+    parallel=int((media_settings.get("CODE2VIDEO_MEDIA_WORKERS") if media_settings else None) or 2)
+    if not 1<=parallel<=5:raise ValueError("CODE2VIDEO_MEDIA_WORKERS must be between 1 and 5.")
+    with ThreadPoolExecutor(max_workers=parallel) as workers:
         image_futures = {shot: workers.submit(cache.get, "modelark.image",
             image_prompt(lesson, options, shot), options={"size": scene_image_size(options)},
             identity=provider_identity(cache.service, "image")) for shot in ([] if world else required_shots(lesson))
@@ -247,6 +251,9 @@ def localize(lesson: Lesson, language: str, cache: MediaCache):
     else:
         if cache.service.settings.mode != "live":
             raise RuntimeError("Translation is not cached; use --live or provide a translated lesson.")
+        if getattr(cache,"capability_report",None) is not None:
+            from .startup.preflight import require_capability
+            require_capability(cache.capability_report,"coding")
         result = cache.service.execute(Command(capability="modelark.text", project="code2video",
             prompt=instruction + json.dumps(payload,ensure_ascii=False,separators=(",",":")),
             client_request_key=f"translation-{key}"))
@@ -295,7 +302,8 @@ def render(prepared: dict, root: Path, output_root: Path):
         if shot not in artwork or digest(root / artwork[shot]["path"]) != expected:
             raise ValueError(f"Measured layout does not match the source file for {shot}.")
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:6]
-    directory = output_root / f"{lesson.level}-{stamp}"
+    slug=re.sub(r"[^a-z0-9]+","-",lesson.id.lower()).strip("-")[:48] or lesson.level
+    directory = output_root / f"{slug}-{lesson.level}-{stamp}"
     directory.mkdir(parents=True)
     from .runtime import cache_directory
     diagnostics = cache_directory(root) / "render-logs" / directory.name
@@ -429,5 +437,7 @@ def finish_render(prepared, root, directory, silent, diagnostics, started,
                 "source": "code2video portable teaching runtime"}
     from .metrics import usage_summary
     manifest["media_usage"] = usage_summary(prepared)
+    from .delivery.project import write_project
+    write_project(prepared,root,directory)
     (directory / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False))
     return {"directory": str(directory), "video": str(final), "manifest": str(directory / "manifest.json")}

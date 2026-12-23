@@ -1,12 +1,12 @@
 # Narration routing and timing
 
-Default `speech_provider=auto` uses Seed Speech when the selected resource and
-voice cover the language, and `seed-audio-1.5` otherwise. This rule applies to
-every operating system. `--speech-provider seed-speech` forces coverage checking;
-`seed-audio` selects model audio explicitly. Operating-system speech is not supported.
+Default `speech_provider=auto` uses Seed Audio 1.5 through ModelArk or an
+explicit connected tool. This rule applies to every operating system.
+`--speech-provider seed-speech` explicitly selects the optional legacy
+service and forces its voice coverage check. System speech is not supported.
 Sound off makes no speech requests.
 
-## Coverage
+## Coverage of the optional Seed Speech route
 
 Prefer the caller's verified comma-separated declaration
 `CODE2VIDEO_SEED_SPEECH_LANGUAGES` or `--seed-languages`. Otherwise, for

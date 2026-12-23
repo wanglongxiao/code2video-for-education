@@ -21,8 +21,8 @@
    as shown in [spatial teaching scenes](spatial.md).
    Or use `--reuse-artwork` with an intact measured manifest matching the new
    tone, style and ratio. Keep the previous video's files and receipts.
-4. Select Seed Speech when the resource/voice covers the language, and Seed Audio
-   otherwise. Operating-system speech is not supported.
+4. Select Seed Audio 1.5 by default; Seed Speech is an explicit alternative.
+   Operating-system speech is not supported.
    Synthesize segments concurrently with image requests through the bounded
    worker pool. Sound off makes no TTS requests.
 5. Cache verified images, audio, and translations by content and configuration.

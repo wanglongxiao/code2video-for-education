@@ -18,7 +18,8 @@ an unrequested quality downgrade.
    and code-generation requests for an already usable lesson.
 3. Prefer shipped typed animations. Draft temporary code only for a teaching
    process that the renderer cannot express. Keep the caller's model choice;
-   use the documented low-reasoning fallback only when none is supplied.
+   use the documented high-reasoning default when none is supplied. Save cost
+   by reusing verified work rather than overriding the requested model depth.
 4. Check compatible measured artwork before generating images. Reuse intact
    art direction/style/tone/ratio-matching manifests with `--reuse-artwork`.
    Otherwise generate only the one or two used shot roles. Prefer local
@@ -67,6 +68,12 @@ benchmark. Prompt character or byte reduction is not a token-count measurement.
 Missing provider token counters and host conversation usage remain unknown.
 
 ## Portable delivery
+
+Media preparation defaults to two concurrent workers. Set
+`CODE2VIDEO_MEDIA_WORKERS` from 1 to 5 only when the host/account supports it.
+Only explicit HTTP 429 rejections are retried, at most twice in one submission,
+honoring a bounded Retry-After. Network failures and unknown submissions are
+not automatically repeated; keep their original job identities for inspection.
 
 Use `generate --brief` to avoid reading the complete validation receipt into
 the host's context after every successful run. Detailed usage and artifact

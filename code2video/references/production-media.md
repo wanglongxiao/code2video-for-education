@@ -51,7 +51,8 @@ use `--topic` for automatic visual matching without semantic story adaptation.
   content-addressed local cache. Only the storyboard, measurements and hashes
   are retained from the clip; its audio and footage are not inserted. There
   are no extra provider calls on the local path. Prepared replay needs the
-  same cache; if missing, resupply the original images and generate again.
+  same cache for an intermediate receipt. Final projects copy all used assets;
+  their `prepared.json` can be moved and re-rendered without that cache.
 - Scope: spatial rendering only. Explicit board/tabletop layout and artwork
   reuse use their existing separate workflow. Inspect the actual decoded video
   for crop, subject placement, color and readable labels before delivery.

@@ -9,7 +9,7 @@ The goal is to make video lessons easy to create across ages and subjects, with 
 ## Get started
 
 1. Download [`code2video.zip`](code2video.zip). Import it into an AI chatbot or harness with custom Skill support. If there is no ZIP importer, extract it and ask the assistant to read `code2video/SKILL.md`.
-2. Let the assistant run the host preflight. It checks shell access, runtime dependencies, permission to install missing tools, and evidence for coding, image generation, and TTS. A chat-only host without code execution cannot render the MP4.
+2. Let the assistant run preflight for coding ability, runtime/install permissions and the workspace `MODELARK_APIKEY`. If absent, enter it privately using the setup script in the import guide. Run the four bounded provider checks for coding, VLM, images and Seed Audio; keep the successful profile.
 3. Paste a prompt and attach any source files. The assistant should return the MP4, captions, useful previews, and a generation manifest.
 
 > Use code2video to make a 60-second English animation for elementary school students. Slice a pizza to show why one half equals two quarters.
@@ -36,18 +36,20 @@ The goal is to make video lessons easy to create across ages and subjects, with 
 | Audience | Preschool, elementary, middle school, university, graduate | Elementary |
 | Subject and difficulty | Subject inferred from input or set explicitly; easy, standard, advanced | Inferred subject; standard difficulty |
 | Duration | 30–300 seconds, or `auto` | Measured narration plus short transitions; 60 seconds if sound is off |
-| Style | Cartoon, Pixar-style (`pixar`), 2D comic, realistic, `auto` | Pixar-style |
+| Style | Cartoon, Pixar-style (`pixar`), `3d`, realistic, legacy 2D comic, `auto` | Pixar-style |
 | Color tone | Warm, cool, neutral, `auto` | Warm |
 | Aspect ratio | 1:1, 1:2, 2:1, 4:3, 3:4, 16:9, 9:16, 3:2, 2:3, 21:9, 9:21 | 16:9 |
 | Resolution | 360p, 480p, 720p, 1080p, 2K, 4K; measured on the short edge | 720p (1280 × 720 at 16:9) |
 | Frame rate | 12–60 fps through the options JSON | 24 fps |
-| Narration | On or off; use Seed Speech or Seed Audio through the host or API | On |
+| Narration | On or off; Seed Audio 1.5; explicit legacy Seed Speech also available | On |
 | Language | 29 language options; voice access varies by provider | English |
 | Output | H.264 MP4, SRT captions, previews, and a manifest | Generated in a new output folder |
 
 Omitting style and tone gives Pixar-style and warm at every level. **Explicit `auto`** uses Pixar-style/warm for preschool or elementary, comic/neutral for middle school, and realistic/cool for university, graduate, or advanced difficulty. The default presentation is a subject-specific spatial demonstration; ask for `board` to use board instruction. There is no default uploaded presenter, background, or reference clip. For longer PDFs, select 1–4 pages (`--pages`) or identify them with a text query (`--query`).
 
-The host selects coding and image models. Fallback names are `dola-seed-evolving` with low reasoning effort and `dola-seedream-5-0-flash-26091` for images; they require actual access. Narration uses Seed Speech for supported language/voice combinations and `seed-audio-1.5` otherwise. With no presenter, ordinary Seed Speech uses the configured voice or `zh_female_vv_uranus_bigtts`. With a speaking presenter, a compatible casting brief is required; there is no universal default voice. System voices are not used. Narrated lessons are checked for silence longer than three seconds.
+The recommended Harness LLM and default internal LLM/VLM are `deepseek-v4-1-flash-261214` with **high** reasoning. The Skill cannot switch the host's active model; explicitly selected alternatives remain supported. Images default to `dola-seedream-5-0-flash-26091`, narration to **Seed Audio 1.5**, with bounded concurrent preparation. Direct ModelArk maps those media names to `dola-seedream-5-0-flash-260915` and `dola-seed-audio-1-5-261128`. Explicit deployments are preserved. One `MODELARK_APIKEY` serves the default routes. System voices are never used.
+
+Speaking portraits require a reviewed masculine, feminine or neutral **voice brief**; no gender is inferred for real people. Seed Audio receives that direction in its prompt, so voice identity and articulation require listening review, not a claimed gender classifier or fixed speaker ID. Narration is checked for silence longer than three seconds.
 
 **Languages:** Chinese (`zh`), Japanese (`ja`), Korean (`ko`), Thai (`th`), Indonesian (`id`), Vietnamese (`vi`), Malay (`ms`), Filipino (`fil`), English (`en`), German (`de`), French (`fr`), Brazilian Portuguese (`pt-BR`), European Portuguese (`pt-PT`), Spanish (`es`), Italian (`it`), Russian (`ru`), Dutch (`nl`), Polish (`pl`), Turkish (`tr`), Swedish (`sv`), Finnish (`fi`), Danish (`da`), Norwegian (`no`), Czech (`cs`), Hungarian (`hu`), Greek (`el`), Romanian (`ro`), Arabic (`ar`), and Hindi (`hi`). Available voices, fonts, and language quality depend on the host.
 
@@ -92,12 +94,19 @@ uv run --project "$SKILL_DIR" python "$SKILL_DIR/scripts/run.py" generate \
   --sound off --duration 30 --resolution 360p --brief
 ```
 
-To make **several videos in parallel**, ask the AI host to start one `generate` process per lesson in a separate job workspace, with its own output and cache. Start with two workers and adjust to the machine and provider limits. Within a lesson, image preparation and speech synthesis can also run concurrently. See the [parallel example](CODE2VIDEO-IMPORT-GUIDE.md#7-run-several-lessons-in-parallel).
+To make **several videos in parallel**, ask the AI host to start one `generate` process per lesson in a separate job workspace, with its own output and cache. Start with two workers and adjust to the machine and provider limits. Within a lesson, image preparation and speech synthesis can also run concurrently. See [parallel usage](CODE2VIDEO-IMPORT-GUIDE.md#5-reprocess-or-parallelize).
 
 Code2Video saves model calls by using local geometry and code for the frames, keeping image generation to the shots that need it, and reusing working lesson, artwork, and speech assets. A preflight check, a reviewed lesson plan, and saved media receipts help prevent avoidable reruns. New topics and unfamiliar visuals still need a teaching and playback check.
 
 For an agent-driven run, add `--brief`: detailed receipts stay on disk and
 the terminal returns progress and the report path. Omit it for full terminal
 output. Both modes use the same frames, encoding settings and verification.
+
+Each video has its own `<topic>-<level>-<timestamp>-<id>/` project directory.
+It includes `lesson.json`, `options.json`, `prepared.json`, local media under
+`assets/`, captions, previews and a manifest. Move the whole folder and run
+`code2video render --prepared /path/to/project/prepared.json --output /path/to/new-output`
+to revise the layout without provider calls or the old cache. The Skill and
+runtime dependencies are installed separately.
 
 If you are building lessons, star the repo to follow updates or open an issue with a topic, target age, and the animation you would like to see.

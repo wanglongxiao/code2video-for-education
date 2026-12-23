@@ -16,6 +16,12 @@ def cast_voices(briefs, count, options, settings, catalog=None):
         return []
     if len(briefs) != count:
         raise ValueError("Inspect each portrait and provide one --presenter-voice per speaker.")
+    if select_engine(options,settings=settings)=="seed-audio":
+        if options.speaker:
+            raise ValueError("Seed Audio casting uses a voice brief, not a Seed Speech speaker ID.")
+        if any(b not in ("masculine","feminine","neutral") for b in briefs):
+            raise ValueError("Unresolved presenter voice brief.")
+        return [dict(voice=b,language=options.language,engine="seed-audio",speaker=None) for b in briefs]
     protocol = settings.get("CODE2VIDEO_SPEECH_PROTOCOL") or "seed-speech"
     if catalog:
         rows = json.loads(Path(catalog).read_text(encoding="utf-8"))

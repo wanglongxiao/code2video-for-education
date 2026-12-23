@@ -21,7 +21,12 @@ Follow [the startup check](references/preflight.md) and use the
 `python3 "$SKILL_DIR/scripts/run.py" preflight --for generate` with the same
 flags as the proposed job. Stop on `blocked`; fix the reported prerequisites
 and recheck. A model name or key alone does not demonstrate working access.
-Use `verify-provider` only for expressly authorized direct API samples.
+For ModelArk production, first check the workspace key; if it is absent, ask
+the user to run `scripts/configure_modelark.py` privately or set `MODELARK_APIKEY`.
+Never request that a secret be pasted into chat. With authorization, run the
+small parallel `verify-provider` samples for coding, vision, image and TTS.
+Save the returned capability profile and use it in production. It is bound
+to the selected endpoint, models and key; changed settings require new evidence.
 
 Use the caller's connected language, vision, image and speech capabilities.
 Read [installation](references/installation.md) for dependencies and import
@@ -40,18 +45,22 @@ Use `--brief` for agent-driven production. Read the reported validation JSON or
 manifest only when its details are needed. Blocked checks still print the full
 diagnosis; successful preflight and verification still run in full.
 
-The caller determines image and language models. Command-line selections take
-precedence over caller environment, then workspace configuration, then defaults.
+Recommend `deepseek-v4-1-flash-261214` with high reasoning for the host Harness,
+unless the user explicitly chooses another model. The Skill cannot switch its
+own host model: have the user select it in the host controls if needed.
+For internal requests, command-line selections take precedence over caller
+environment, then workspace configuration, then defaults.
 If unspecified, use `dola-seedream-5-0-flash-26091` for images and
-`dola-seed-evolving` for planning and temporary code generation, with reasoning
-effort `low`. Submit the small
+`deepseek-v4-1-flash-261214` for planning, vision and temporary code generation,
+with reasoning effort `high`. Submit the small
 required image set concurrently. Do not replace the caller's explicit model
 with a bundled vendor model. Vision uses the selected language model unless
 the caller supplies a separate vision model.
 
-Use native connected tools through the harness request/response bridge when
-no API base URL is configured. A configured OpenAI-compatible API can run the
-same pipeline directly. BytePlus is an optional adapter in the original project,
+ModelArk direct HTTP is the default, with one workspace API key for vision,
+images and Seed Audio 1.5. Explicitly select `--backend harness` to use connected
+tools through the request/response bridge. An OpenAI-compatible API can run the
+same pipeline. The BytePlus SDK adapter is optional in the original project,
 not a dependency of the portable package. Missing capabilities must be reported
 honestly; a default model name does not establish access to that model.
 Native Seed Speech also works through the bundled HTTP streaming adapter; read
@@ -161,9 +170,10 @@ relationships changing in sync with the explanation. Camera motion over unchange
 artwork does not qualify as teaching animation. Use a subject diagram or reviewed
 custom animation when the physical primitives cannot express the process.
 
-Read [speech](references/speech.md) when sound is needed. Use Seed Speech by
-default through the caller's speech tools or adapter. If the selected language
-is outside its resource/voice coverage, use `seed-audio-1.5`. Never use operating-system voices.
+Read [speech](references/speech.md) when sound is needed. Use Seed Audio 1.5 by
+default through the caller's tools or ModelArk content-generation endpoint.
+Only an explicit `--speech-provider seed-speech` selects the optional legacy
+voice-ID service. Never use operating-system voices.
 Sound off skips speech. Measure every complete segment and the final acoustic
 silence. Keep paragraph gaps at or below three seconds. Expand/revise narration
 when a fixed duration conflicts with that bound; never cut speech or pad long gaps.
@@ -182,5 +192,6 @@ or preparing a redistributable archive. Never read a global credential store
 unless the caller explicitly selected it. Do not copy live configuration,
 authorization headers or signed URLs into instructions or deliverables.
 Keep temporary jobs, logs and caches outside the output workspace by default.
-Deliver the video, manifest, captions and useful previews in a new output directory.
+Deliver each video in its own topic-level-run directory with the lesson,
+options, copied assets and `prepared.json` for portable offline re-rendering.
 Do not include credentials, caches, debug files or generated media in the Skill archive.

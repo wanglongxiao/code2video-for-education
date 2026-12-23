@@ -1,6 +1,7 @@
 """Read-only host inventory and task gate. Startup needs only the standard library."""
 import importlib.metadata as metadata
 import importlib.util
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -13,7 +14,7 @@ import tempfile
 from .system_tools import spatial_tools
 
 
-FEATURES = ("coding", "image", "tts")
+FEATURES = ("coding", "vision", "image", "tts")
 STATES = {"tested", "listed", "unavailable", "unknown"}
 PACKAGES = (("pydantic", "pydantic", (2, 8), 3), ("Pillow", "PIL", (10,), 13),
             ("httpx", "httpx", (0, 27), 1), ("python-dotenv", "dotenv", (1,), 2),
@@ -27,13 +28,31 @@ def read_profile(path):
     if path.stat().st_size > 4096:
         raise ValueError("Invalid host profile.")
     p = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(p, dict) or set(p) - {"backend", "install", *FEATURES}:
+    if not isinstance(p, dict) or set(p) - {"backend", "install", "binding", *FEATURES}:
         raise ValueError("Unexpected host profile fields.")
     if p.get("backend") not in {"harness", "openai", "byteplus"} or (
             p.get("install", "unknown") not in {"allowed", "denied", "unknown"} or
             any(p.get(k, "unknown") not in STATES for k in FEATURES)):
         raise ValueError("Invalid host capability state.")
+    if "binding" in p and (not isinstance(p["binding"],str) or not re.fullmatch("[a-f0-9]{64}",p["binding"])):
+        raise ValueError("Invalid provider verification binding.")
     return p
+
+
+def provider_binding(settings):
+    # Bind successful probes to models, routes and credential values. Never
+    # serialize the source values, even when verification fails.
+    keys=("CODE2VIDEO_BASE_URL","CODE2VIDEO_API_KEY","CODE2VIDEO_IMAGE_BASE_URL",
+          "CODE2VIDEO_IMAGE_API_KEY","LLM_ENDPOINT","VLM_ENDPOINT","IMAGE_ENDPOINT",
+          "CODE2VIDEO_AUDIO_MODEL","CODE2VIDEO_REASONING_EFFORT","CODE2VIDEO_TTS_MODEL",
+          "CODE2VIDEO_SPEECH_BASE_URL","CODE2VIDEO_SPEECH_API_KEY","SPEECH_BASE_URL",
+          "SPEECH_APIKEY","SPEECH_TTS_SPEAKER","CODE2VIDEO_SPEECH_PROTOCOL")
+    return hashlib.sha256(json.dumps({k:settings.get(k) for k in keys},sort_keys=True).encode()).hexdigest()
+
+
+def require_capability(report, capability):
+    if not report["services"][capability]["callable"]:
+        raise ValueError(f"Verify the {capability} capability before creating a model job.")
 
 
 def command_available(name, flag, minimum=0):
@@ -124,10 +143,16 @@ def service_inventory(settings, profile, backend, engine):
     else:
         tts_config = bool((speech_base or get("SPEECH_BASE_URL")) and
                           (get("CODE2VIDEO_SPEECH_API_KEY") if speech_base else get("SPEECH_APIKEY")))
-    configured = {"coding": bool(base), "image": bool(image_base), "tts": tts_config}
+    key_ok=bool(get("CODE2VIDEO_API_KEY"))
+    configured = {"coding": bool(base and key_ok), "vision": bool(base and key_ok),
+                  "image": bool(image_base and (get("CODE2VIDEO_IMAGE_API_KEY") if get("CODE2VIDEO_IMAGE_BASE_URL") else key_ok)),
+                  "tts": bool(tts_config and (key_ok if engine=="seed-audio" else
+                      get("CODE2VIDEO_SPEECH_API_KEY") or get("SPEECH_APIKEY") or key_ok))}
     rows = {}
     for k in FEATURES:
         state = profile.get(k, "unknown") if profile.get("backend") == backend else "unknown"
+        if backend=="openai" and settings and profile.get("binding")!=provider_binding(settings):
+            state="unknown"
         usable = state == "tested" or (state == "listed" and backend == "harness")
         if backend == "openai" and not configured[k]:
             usable = False
@@ -160,7 +185,9 @@ def assess(args, root, profile):
         overrides = {key: value for key, value in [
             ("CODE2VIDEO_BACKEND", args.backend), ("SPEECH_TTS_SPEAKER", options.get("speaker", args.speaker)),
             ("CODE2VIDEO_SEED_SPEECH_LANGUAGES", args.seed_languages),
-            ("CODE2VIDEO_AUDIO_MODEL", args.audio_model)] if value}
+            ("CODE2VIDEO_AUDIO_MODEL", args.audio_model),("CODE2VIDEO_LLM_MODEL",args.llm_model),
+            ("CODE2VIDEO_VISION_MODEL",args.vision_model),("CODE2VIDEO_IMAGE_MODEL",args.image_model),
+            ("CODE2VIDEO_REASONING_EFFORT",args.reasoning_effort)] if value}
         settings = load_settings(root=root, overrides=overrides)
         backend = settings.backend
         if (production and not existing and sound) or "tts" in (args.check or []):
@@ -192,9 +219,12 @@ def assess(args, root, profile):
         except (ValueError, KeyError, TypeError, OSError):
             missing.append("review_presenter_voice_and_language_catalog")
     services = service_inventory(settings, profile, backend, engine)
+    if settings and backend=="openai" and args.live and not existing and not settings.get("CODE2VIDEO_API_KEY"):
+        missing.append("modelark_api_key")
     if args.action == "verify-provider":
         missing.extend(k + "_configuration" for k in set(args.check) if not services[k]["configured"])
     required = {"coding": args.action == "draft-code" and args.live,
+                "vision": False,
                 "image": production and not existing and board and not args.reuse_artwork and args.live,
                 "tts": production and not existing and sound and args.live}
     for k, needed in required.items():
@@ -217,5 +247,9 @@ def assess(args, root, profile):
             "action": args.action, "backend": backend, "runtime": runtime, "services": services,
             "presenter_cast":cast,
             "installation": installation, "missing": missing, "provider_probes_sent": 0,
-            "remediation": ("See references/preflight.md; resolve missing items and rerun the same check."
+            "harness_model": {"recommended":"deepseek-v4-1-flash-261214","reasoning_effort":"high",
+                              "selection":"Set in the host; the Skill does not change its own host model."},
+            "remediation": ("Set MODELARK_APIKEY securely in the workspace environment, then verify-provider. Do not paste the key into chat."
+                            if "modelark_api_key" in missing else
+                            "See references/preflight.md; resolve missing items and rerun the same check."
                             if missing else "Existing media must pass cache hash checks." if cache_only else None)}

@@ -19,7 +19,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     actions = ["plan", "compile", "draft-code", "generate", "validate", "render"]
     parser.add_argument("action", choices=["preflight", "verify-provider", *actions])
-    parser.add_argument("--check", action="append", choices=["coding", "image", "tts"],
+    parser.add_argument("--check", action="append", choices=["coding", "vision", "image", "tts"],
                         help="Capability to sample with verify-provider; repeat as needed.")
     parser.add_argument("--for", choices=actions, dest="target", help="Action to check with preflight.")
     parser.add_argument("--capabilities", type=Path, help="Host capability and installation policy JSON.")
@@ -142,6 +142,8 @@ def main(argv=None):
             parser.error("render requires --prepared and optionally --layout, without --live.")
         stored = json.loads(args.prepared.read_text())
         items = stored if isinstance(stored, list) else [stored]
+        from .delivery.project import restore_project
+        items=[restore_project(item,args.prepared) for item in items]
         if not items or (args.layout and len(items) != 1):
             parser.error("A layout override requires exactly one prepared lesson.")
         if args.layout:
@@ -222,6 +224,7 @@ def main(argv=None):
     started = time.monotonic()
     with CommandService(settings) as service:
         cache = MediaCache(service)
+        cache.capability_report = checks
         if args.action == "draft-code":
             from .codegen import draft_code
             compiled, evidence = compile_source(source, options, cache) if source else (lesson, {})

@@ -7,8 +7,8 @@ The assistant already running the Skill is the caller's selected language
 model. It may write a temporary Pillow animation module using its normal file
 tools; the Skill cannot switch that host model. When delegating generation to
 an API or connected tool, resolve the model using `--llm-model`, caller
-environment, workspace configuration, then `dola-seed-evolving`, with reasoning
-effort `low` unless the caller selected another depth.
+environment, workspace configuration, then `deepseek-v4-1-flash-261214`, with
+reasoning effort `high` unless the caller selected another depth.
 
 ```bash
 uv run --project "$SKILL_DIR" python "$SKILL_DIR/scripts/run.py" draft-code \

@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.15.0 — 2026-12-23
+
+- Default internal LLM/VLM to DeepSeek V4.1 Flash (`deepseek-v4-1-flash-261214`)
+  with high reasoning; recommend the same host model without claiming to switch it.
+- Default narration to concurrent Seed Audio 1.5. Keep explicit alternate
+  models, Harness tools and the legacy Seed Speech route.
+- Default media concurrency to two. Retry only explicit HTTP 429 rejections,
+  bounded by Retry-After and preserving original job IDs; never retry uncertain
+  network submissions automatically.
+- Add VLM probes, configuration-bound capability evidence, credential guidance
+  and pre-submission gates for uncached compilation/localization. Document
+  ModelArk's catalog names for Seedream Flash and Seed Audio.
+- Add `3d` as a real material-rendering option and remove the automatic
+  presenter-plus-board fallback from spatial concept lessons.
+- Copy narration, artwork and reference analysis into each video's unique
+  project directory. A movable `prepared.json` supports hash-checked offline
+  re-rendering after deleting the old cache.
+- Refresh import instructions and both READMEs, preserving the 29 language
+  selections, subject/audience planning, transparent portraits and directed poses.
+
 ## 0.14.0 — 2026-12-22
 
 - Isolate speaking portraits before mouth and body registration while preserving
