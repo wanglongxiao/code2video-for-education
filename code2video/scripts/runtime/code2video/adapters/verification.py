@@ -3,14 +3,15 @@ import ast
 import json
 from pathlib import Path
 import sys
+import tempfile
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from PIL import Image
 
 from ..contracts import VideoOptions
-from ..runtime import Command, CommandService, digest, load_settings
+from ..runtime import Command, CommandService, digest, load_settings, cache_directory
 from ..speech import SEED_LOCALES, select_engine, silence_evidence
-from ..startup.preflight import provider_binding
+from ..startup.preflight import provider_binding, cached_profile
 
 
 def validate_sample(kind, result, root):
@@ -57,6 +58,7 @@ def verify(args, root, profile):
             overrides[key] = v
     settings = load_settings(root=root, mode="live", overrides=overrides)
     bound=provider_binding(settings)
+    profile = profile or cached_profile(root)
     updated = dict(profile) if profile.get("backend") == "openai" and profile.get("binding")==bound else {"backend": "openai"}
     updated["binding"]=bound
     with CommandService(settings) as service:
@@ -101,5 +103,10 @@ def verify(args, root, profile):
                         "error_type":type(exc).__name__,
                         "remediation":"Check the selected ModelArk model access and API key in local configuration; never paste secrets into chat."}),
                         file=sys.stderr)
+    directory = cache_directory(root)
+    directory.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile("w", dir=directory, delete=False) as stream:
+        json.dump(updated, stream)
+    Path(stream.name).replace(directory/"verified-capabilities.json")
     print(json.dumps(updated))
     return 2 if failed else 0

@@ -27,6 +27,9 @@ Never request that a secret be pasted into chat. With authorization, run the
 small parallel `verify-provider` samples for coding, vision, image and TTS.
 Save the returned capability profile and use it in production. It is bound
 to the selected endpoint, models and key; changed settings require new evidence.
+`verify-provider` also saves this evidence in the workspace-scoped cache.
+Later commands reuse it automatically when no explicit profile is supplied.
+Probe only capabilities needed by the selected route that lack valid evidence.
 
 Use the caller's connected language, vision, image and speech capabilities.
 Read [installation](references/installation.md) for dependencies and import
@@ -44,24 +47,32 @@ media calls; do not run all three for every known, reviewed input.
 Use `--brief` for agent-driven production. Read the reported validation JSON or
 manifest only when its details are needed. Blocked checks still print the full
 diagnosis; successful preflight and verification still run in full.
+For ordinary production, execute one generation command and inspect its video.
+Repository exploration, full regression suites, archive rebuilding and repeated
+full renders belong to Skill development, not each video request. Record the
+host request-to-delivery wall time separately from the CLI timer.
 
-Recommend `deepseek-v4-1-flash-261214` with high reasoning for the host Harness,
-unless the user explicitly chooses another model. The Skill cannot switch its
-own host model: have the user select it in the host controls if needed.
+Use the caller's active host model. Do not require a model family, IDE or host
+setting change. The host may author and review lessons using its own tools,
+or delegate through either documented provider transport.
 For internal requests, command-line selections take precedence over caller
 environment, then workspace configuration, then defaults.
 If unspecified, use `dola-seedream-5-0-flash-26091` for images and
 `deepseek-v4-1-flash-261214` for planning, vision and temporary code generation,
 with reasoning effort `high`. Submit the small
 required image set concurrently. Do not replace the caller's explicit model
-with a bundled vendor model. Vision uses the selected language model unless
-the caller supplies a separate vision model.
+with a bundled vendor model. Vision has its own default; use `--vision-model`
+explicitly when selecting a different vision-capable model.
 
 ModelArk direct HTTP is the default, with one workspace API key for vision,
 images and Seed Audio 1.5. Explicitly select `--backend harness` to use connected
 tools through the request/response bridge. An OpenAI-compatible API can run the
-same pipeline. The BytePlus SDK adapter is optional in the original project,
-not a dependency of the portable package. Missing capabilities must be reported
+same pipeline. The runtime uses no vendor SDK or original-project imports.
+Model replies are normalized
+deterministically before validation: fences, surrounding prose, trailing
+commas, numeric strings and harmless extra fields are handled while the raw
+reply stays cached and missing required teaching content still fails. No repair
+request is sent automatically. Missing capabilities must be reported
 honestly; a default model name does not establish access to that model.
 Native Seed Speech also works through the bundled HTTP streaming adapter; read
 [speech](references/speech.md) for separate speech credentials and 29-language routing.
@@ -86,6 +97,13 @@ Use the original upright canvas; never crop individual poses independently.
 Do not identify a real person's gender from appearance. If the intended voice
 is ambiguous, ask for the voice preference; do not silently use the default
 speaker. Pass the reviewed direction via `--presenter-voice` per image.
+For an age-directed performance, also pass `--presenter-age` for every image:
+child, teen, young-adult, adult or older-adult. These are creative voice briefs,
+not factual ages inferred from a face. Review supplied character metadata first.
+Keep voice, age direction, language and provider attached to each speech asset.
+Never reuse uncast narration for a speaking presenter or remove casting metadata
+to make a replay pass. Regenerate incompatible speech with the selected brief;
+changing only the portrait's metadata does not change the recorded voice.
 When an uploaded character is meant to explain the lesson, inspect its resting
 mouth and use [presenter lip sync](references/presenter.md). Supply the portrait
 and its three measured lip points yourself, then drive the mouth from the
@@ -94,6 +112,9 @@ mouth during a syllable, a pause and a scene change before delivery.
 For an expressive speaking role, measure the eyes, brows, head, shoulders and
 visible limbs on the final registered image; supply `--presenter-motion` as
 described in the presenter reference. Never hallucinate a cropped joint.
+For arms that touch clothing, register reviewed arm-region polygons. Their
+separate forearm layers prevent deformation from dragging the torso or skirt;
+inspect wrist continuity and the unchanged finger pose at maximum movement.
 Direct deliberate actions with `scene.acting`: choose a matching registered
 key pose, then time its expression and movement to the narration. A hand with
 unseen fingers needs a reviewed matching pose, not a large texture stretch.
@@ -143,9 +164,8 @@ format choice, never the general fallback. Do not add a teacher when the
 phenomenon itself can teach. Vary framing to reveal a relationship: establishing
 view, useful close detail, overhead measurement, or section through an object.
 Keep subject motion active during the corresponding narration; changing the
-background or zooming a still does not count. Compare with
-`examples/mathvideo.mp4` when that reference is present; the portable package does
-not require it. Do not use
+background or zooming a still does not count. Compare with the user's supplied
+reference when present. Do not use
 split screens, image-thumbnail columns or a succession of still images.
 Generate images only when the selected treatment needs them. Procedural spatial
 worlds can reuse materials, geometry and narration without generating any images.

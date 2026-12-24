@@ -2,7 +2,7 @@
 from .contracts import Lesson, Scene
 
 
-def subject_lesson(topic, level):
+def subject_lesson(topic, level, duration="auto"):
     key = topic.casefold().strip().replace("_", " ").replace("-", " ")
     if key in {"human digestive system","digestive system","human digestive system structure"} and level in {"elementary","middle"}:
         beats=[
@@ -18,6 +18,15 @@ def subject_lesson(topic, level):
              "The small intestine is a long tube folded into loops. Here digestion finishes. Tiny projections called villi increase the lining's surface area, so nutrients can pass into blood or lymph."),
             ("The final stretch","Large intestine → rectum → anus",
              "What remains moves into the wider large intestine. Its lining absorbs water, and the waste becomes stool. The rectum stores stool until it leaves through the anus. That completes the journey of your bite of toast.")]
+        if duration != "auto" and duration < 45:
+            narration = [
+                "Your digestive tract is one connected tube. Follow food through its main parts.",
+                "Chewing starts in the mouth. The esophagus squeezes swallowed food toward the stomach.",
+                "The stomach stores and churns food. Acid and enzymes begin breaking down proteins.",
+                "The liver makes bile. The gallbladder stores it. The pancreas supplies digestive enzymes.",
+                "The small intestine finishes digestion and absorbs most nutrients through its folded lining.",
+                "The large intestine absorbs water. The rectum stores waste before it leaves through the anus."]
+            beats = [(t,e,n) for (t,e,_),n in zip(beats,narration)]
         return Lesson(id="human-digestive-system",title="The human digestive system",level=level,subject="biology",
             world="digestion",presentation="spatial",illustration="Front-facing anatomical teaching model with connected digestive organs and a moving food tracer.",
             scenes=[Scene(title=t,equation=e,narration=n,stage=i,visual="solution_steps",steps=[e],

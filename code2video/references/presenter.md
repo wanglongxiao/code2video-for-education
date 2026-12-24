@@ -59,9 +59,20 @@ inspect a fictional design and choose a matching performance. Clarify ambiguous
 or real-person cases if the voice is unspecified. Never infer it from a
 filename or classify a real person's identity from their features.
 
-The default Seed Audio route receives the reviewed voice direction in its
+An optional `--presenter-age young-adult` adds an explicit performance age;
+repeat it for all presenters when used. Supported values are child, teen,
+young-adult, adult and older-adult. An omitted direction means an adult
+performance, not an inferred age. For native Seed Speech, an explicit age
+requires matching `age_group` metadata in the supplied voice catalog.
+
+The default Seed Audio route receives the reviewed voice and age direction in its
 narration prompt. It does not use legacy speaker IDs or guarantee an identical
 speaker identity across requests. Listen to the completed lesson.
+If audio listening is unavailable, state that limit and use transcript/acoustic
+checks as supporting evidence only. Pitch alone cannot establish gender or age.
+Replay checks every scene's selected pose against its speech casting record.
+Missing or mismatched voice, age direction, language, provider or speaker blocks
+rendering. Generate compatible speech; never relabel an old audio file.
 Optional native Seed Speech includes a small [published voice catalog](https://docs.byteplus.com/en/docs/byteplusvoice/voicelist).
 For other languages or services, pass `--voice-catalog voices.json` with the
 selected service's actual metadata, for example
@@ -74,13 +85,16 @@ verified speaker identity. Cache keys include the selected voice or direction.
 
 For English the recognizer uses the exact lesson transcript as a dialogue hint.
 Other languages use the language-independent phonetic recognizer on the exact
-provider audio, aligning closed, open and rounded mouth poses with smooth
-transitions. It also analyzes the speech waveform locally. It
-tapers the onset and release, reduces jaw opening for brighter consonants,
-and interpolates the motion at the output frame rate. It deforms only a small
-patch of the original lip texture before the optional performance mesh;
-sound off keeps the original resting mouth. This is approximate timed viseme
-animation, not a guarantee of phoneme-perfect articulation or head rotation.
+provider audio. Each timed cue supplies jaw opening, lip width and rounding,
+not just an open/closed flag. Adjacent cues share overlapping pre- and
+post-boundary ramps (up to about three output frames at 24 fps), so rapid
+consonant-vowel changes ease through each other instead of snapping. The
+local waveform gates jaw opening and taper on onset/release, closes the mouth
+in silent pauses and keeps shape changes decoupled from abrupt loudness changes.
+It deforms only a small patch of the original lip texture before the optional
+performance mesh; sound off keeps the original resting mouth. This is
+approximate timed viseme animation, not a guarantee of phoneme-perfect
+articulation or full 3D motion capture.
 
 Review at the intended display size. Check that both corners stay anchored,
 the lips open on voiced syllables, return to rest during pauses, and stop at
@@ -103,16 +117,42 @@ example of the file format (not universal coordinates):
 {"head":[[0.5,0.33]],"eyes":[[0.42,0.30],[0.58,0.30]]}
 ```
 
-The renderer applies timed eye and brow movement, a small nod, breathing and
-smooth limb emphasis at two presentation beats per scene. It reuses the
-original image texture after lip alignment; it does not synthesize hands or
-infer arbitrary semantic gestures. Without a motion map, legacy lip-only
-output remains available. This is a 2D puppet, not full 3D motion capture.
-Review the final video at native resolution, especially glasses, edges near
-the wrists and the resting mouth. Rendering uses the existing local WebGL
-runtime; a new generation service is not required for animation.
+When a sleeve or hand touches the torso or skirt, supply `left_arm_region`
+and/or `right_arm_region`: a polygon of 3–32 normalized points tracing the
+visible sleeve and hand, with matching shoulder/elbow/wrist landmarks.
+Trace the boundary carefully; do not include the adjacent torso or skirt.
+The renderer extracts separate forearm layers, leaves the torso texture fixed,
+and applies a bounded elbow rotation. The wrist and fingers move together,
+preserving the original hand pose. This avoids stretching nearby clothing
+with the legacy distance-based mesh. Check the region at rest and peak motion
+on both light and dark backgrounds. Pixels hidden behind an arm are not
+reconstructed; keep movement small.
+
+The renderer combines speech-gated micro-motion with scene beats. It blinks
+naturally (including occasional double blinks), raises brows with phrases,
+lifts cheeks slightly on a smile, adds small rigid-like head nod, tilt and yaw
+around the face center, and raises shoulders with breathing. Idle tilt and
+breathing continue quietly between phrases; strong nods and expressions stay
+inside the measured `start`/`end` speech window. Direction weights are
+computed in `web/motion.mjs`; the mesh and amplitude definitions live in
+`web/performance.mjs`. It reuses the original image texture after lip
+alignment and does not synthesize hands or infer arbitrary semantic gestures.
+Without a motion map, lip-only output remains available with the same timing
+and lip shapes. This is a 2D puppet, not full 3D motion capture. Review the
+final video at native resolution, especially glasses, edges near the wrists
+and the resting mouth; inspect decoded frames during speech, pauses and scene
+cuts. Rendering uses the existing local WebGL runtime; a new generation service
+is not required for animation.
 
 ## Direct a presenter through a lesson
+
+For unchanged audio, reuse the measured portrait and saved project.
+Each unique speech clip is aligned once, with at most two concurrent workers.
+Its amplitude envelope persists by audio hash. `prepared.json` embeds the
+complete validated motion tracks; offline replay does not need Rhubarb when
+audio hashes, narration and timing still match. Editing the audio, wording or
+timeline invalidates these tracks and requires alignment again. Layout and
+acting changes alone retain the tracks. Hash checks still run before rendering.
 
 For a speaking lesson, put `acting` on each scene where intent matters:
 
@@ -127,11 +167,14 @@ Split a scene at a sentence boundary if the hand configuration must change.
 `start`/`end` are fractions of the measured speech segment, **not word-level
 timestamps**. Align the peak of the gesture to the relevant question or reveal.
 `expression`: neutral, thinking, smile, surprise, approval. `gesture`: none,
-nod, thumbs_up, half_turn, raise_arm, palms_together, open_palms, point, clap,
+nod, thumbs_up, half_turn, raise_arm, spread_arms, palms_together, open_palms, point, clap,
 salute, chin_rest. Brows, mouth corners, nod and limb emphasis ease in and out;
 the original audio still drives the visemes. Clap pulses both forearms; start
 with opposing hands already close enough to meet. Keep half-turns nearly
 frontal so both lip corners remain visible.
+
+Use `spread_arms` for small two-arm emphasis while retaining relaxed hands.
+It does not assert open palms, pointing fingers or a newly synthesized hand sign.
 
 Hand signs and major silhouette changes rely on **matching pose artwork**.
 Never label a relaxed hand as a thumbs-up. Reuse uploads; if authorized, one

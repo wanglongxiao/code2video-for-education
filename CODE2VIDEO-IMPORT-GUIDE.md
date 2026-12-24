@@ -1,68 +1,68 @@
-# Import Code2Video for Education
+# Import and run Code2Video
 
-Version **0.15.0**. All Skill instructions and implementation files are English;
-lesson narration and captions use the selected language.
+Version 0.19.0 uses the same `code2video/` directory for source and distribution.
+The ZIP expands to one folder with `SKILL.md` at its root. Import that entire
+folder using your host's Skill importer, or let the assistant read the file
+directly. Do not copy only the Markdown entry point.
 
-## 1. Import the complete folder
+No host model switch is required. A host needs file access and a command runner
+for local rendering; connected model tools or a configured API provide any
+required planning, vision, images and speech.
 
-Import `code2video.zip` with the host's Skill importer, or extract the complete
-`code2video/` directory into a readable workspace. Never import only `SKILL.md`.
-Set `SKILL_DIR` to that directory. The archive contains the Python runtime,
-Three.js render source, templates and task-specific references; it has no keys,
-test media, system Python environment or vendor SDK.
+## Install the runtime
 
-Ask the assistant:
-
-> Read code2video/SKILL.md. Inspect this host's coding ability, shell and install
-> permissions. Use deepseek-v4-1-flash-261214 with high reasoning when available,
-> unless I explicitly choose another host model. Configure and verify the
-> ModelArk vision, image and Seed Audio routes before production.
-
-The Skill reports the recommended host model; it cannot change host settings.
-Any host with suitable coding/tools and a local or remote runtime can use it.
-A chat-only host cannot encode an MP4.
-
-## 2. Check and install runtime dependencies
-
-Run from your intended output workspace:
+Install Python 3.11+, FFmpeg/ffprobe and, for spatial video, Node.js 20+ and
+Chromium using the target system's package manager. Inspect prerequisites before
+installing. The preflight entry point runs with Python's standard library:
 
 ```bash
-python3 "$SKILL_DIR/scripts/run.py" preflight --for generate
-uv sync --project "$SKILL_DIR" --python 3.12
-uv run --project "$SKILL_DIR" python "$SKILL_DIR/scripts/setup_spatial.py"
+SKILL_DIR=/absolute/path/to/code2video
+python3 "$SKILL_DIR/scripts/run.py" preflight --for generate \
+  --topic "circle area" --sound off --backend harness
 ```
 
-Python 3.11+, FFmpeg, ffprobe, Node.js 20+ and Chrome/Chromium are needed for
-spatial videos. The setup script installs pinned JavaScript libraries, not the
-browser. Configure `CODE2VIDEO_CHROME` if necessary. Install only with the host's
-permission; the preflight reports missing dependencies and installation policy.
-Speaking portraits additionally need Rhubarb Lip Sync with its resource files.
+Run production from the desired output workspace. With `uv`:
 
-## 3. Enter the ModelArk key privately
+```bash
+uv sync --project "$SKILL_DIR"
+uv run --project "$SKILL_DIR" python "$SKILL_DIR/scripts/setup_spatial.py"
+uv run --project "$SKILL_DIR" python "$SKILL_DIR/scripts/run.py" plan \
+  --topic "circle area" --level elementary
+```
 
-The default single-key route is ModelArk HTTP. If `MODELARK_APIKEY` is missing:
+Or install with an existing Python interpreter:
+
+```bash
+python -m pip install /absolute/path/to/code2video
+code2video plan --question "Solve 2x + 3 = 11."
+```
+
+`setup_spatial.py` installs pinned Three.js and puppeteer-core outside the
+workspace. Set `CODE2VIDEO_CHROME` to a Chromium executable if discovery fails.
+`CODE2VIDEO_NODE_MODULES` overrides the dependency location. Fresh speaking
+presenters also need [Rhubarb and measured landmarks](code2video/references/presenter.md).
+Saved projects with valid mouth tracks can replay without the aligner.
+
+## Choose a provider route
+
+**Connected host tools:** select `--backend harness`. Copy
+`assets/templates/host-capabilities.json` to the output workspace and let the
+host record its actual tool availability and install policy. Pass the file
+with `--capabilities`. Requests use `code2video-harness-v1`; the host invokes
+the corresponding tool, writes the requested response file and resumes the
+same command. See [the protocol](code2video/references/providers.md).
+Do not mark a capability available solely because a model name is configured.
+
+**Direct ModelArk:** the default API route. Configure the workspace key privately:
 
 ```bash
 python3 "$SKILL_DIR/scripts/configure_modelark.py"
 ```
 
-The hidden prompt writes only to the ignored workspace `.env`, permissions
-0600. Do not paste API keys into chat, commands, screenshots or Skill files.
-An existing environment variable can be used instead. Regional deployments
-may set `MODELARK_BASE_URL`. No global keychain is read by the portable Skill.
-
-Default internal models:
-
-| Capability | Configuration name | Direct ModelArk deployment |
-| --- | --- | --- |
-| Coding and vision | deepseek-v4-1-flash-261214 / high | same |
-| Images | dola-seedream-5-0-flash-26091 | dola-seedream-5-0-flash-260915 |
-| Speech | seed-audio-1.5 | dola-seed-audio-1-5-261128 |
-
-Flags override process environment, workspace `.env`, then defaults. Explicit
-models are preserved. See `references/providers.md` for alternative transports.
-
-Run real bounded probes once after configuring the routes:
+This prompts without echoing the key, writes the output workspace's ignored
+`.env` with owner-only permissions and does not inspect global keychains.
+An environment-provided `MODELARK_APIKEY` also works. Verify only capabilities
+needed for the job that do not already have valid evidence, for example:
 
 ```bash
 uv run --project "$SKILL_DIR" python "$SKILL_DIR/scripts/run.py" verify-provider \
@@ -70,67 +70,71 @@ uv run --project "$SKILL_DIR" python "$SKILL_DIR/scripts/run.py" verify-provider
   > capabilities.json
 ```
 
-All four probes must report `tested` for the fully configured workflow.
-Failure means inspect model access, credentials or format; do not silently
-switch models or repeat an uncertain submission. The saved profile is bound to
-the chosen models/routes/key. Changed settings require verification again.
+These are real, bounded provider calls, potentially billable. Successful
+evidence is cached and bound to models/routes/credentials. Production reuses
+it automatically; changed configuration requires new verification.
 
-## 4. Generate a lesson
+**Other compatible APIs:** configure `CODE2VIDEO_BASE_URL` and
+`CODE2VIDEO_API_KEY` together, plus supported model IDs. Dedicated image and
+speech URL/key pairs are also supported. `--backend openai` names the HTTP
+adapter, not a required vendor. Default Seed Audio uses `/contents/generations`,
+which ordinary OpenAI-compatible text services may not implement; configure
+a matching speech service or use the Harness bridge.
 
-```bash
-uv run --project "$SKILL_DIR" python "$SKILL_DIR/scripts/run.py" generate \
-  --live --brief --capabilities capabilities.json \
-  --topic "Pythagorean theorem" --level middle --language en --style 3d
-```
+Internal defaults remain DeepSeek V4.1 Flash for planning/vision, Seedream Flash
+for images and Seed Audio 1.5 for narration. They can be overridden independently.
+They do not select the host's active LLM or prove model access.
 
-Prompt examples:
+## Generate, inspect and replay
 
-> Make a 60-second English Pixar-style lesson for primary-school students.
-> Cut a pizza to show why one half equals two quarters.
-
-> Explain continental drift in Mandarin for middle school, using a moving
-> map and geological evidence rather than a classroom board.
-
-> Solve the attached PDF question in Japanese. Show the steps, verify the
-> answer and deliver a 720p video with captions.
-
-> Use this illustrated guide with a feminine Mandarin voice to explain the
-> eight-head, twenty-two-foot chicken-and-rabbit problem. Remove her background,
-> let her think at the question and point to the animal model as it changes.
-
-Without `--live`, a curated silent test works without a key:
+Provider-free spatial smoke example:
 
 ```bash
 uv run --project "$SKILL_DIR" python "$SKILL_DIR/scripts/run.py" generate \
-  --backend harness --topic "Pythagorean theorem" --level middle \
-  --sound off --duration 30 --resolution 360p --brief
+  --topic "circle area" --level elementary --duration 30 --sound off \
+  --backend harness --resolution 360p --brief
 ```
 
-See both READMEs and `references/options.md` for all values and defaults.
-Portrait masks, alignment and directed gesture artwork are in
-`references/presenter.md`. Reference-video analysis supplies visual cues; the
-host reviews narrative beats rather than copying unrelated facts or audio.
-
-## 5. Reprocess or parallelize
-
-Each video creates a unique topic/level/time directory containing `video.mp4`,
-`lesson.json`, `options.json`, `prepared.json`, local `assets/`, captions and
-verification manifest. Move the complete directory, then run:
+Voiced production after provider verification:
 
 ```bash
-code2video render --prepared /path/to/project/prepared.json --output /path/to/new-output
+uv run --project "$SKILL_DIR" python "$SKILL_DIR/scripts/run.py" generate \
+  --live --topic "circle area" --level elementary --duration auto \
+  --language en --ratio 16:9 --resolution 720p --brief
 ```
 
-Assets are checked by hash. Rendering uses no new model calls and does not
-need the original generation cache. Keep the Skill and render dependencies
-installed. Changed narration requires new preparation, reusing unchanged
-segments. Do not modify timing independently of the audio.
+For a speaking character, ask the assistant to inspect the uploaded image,
+remove its background, measure its lips and visible joints, and select a
+reviewed voice/age direction before synthesis. It supplies `--presenter-image`,
+`--speaker-mouth`, `--presenter-voice`, optional `--presenter-age` and
+`--presenter-motion`. There are no universal landmarks suitable for every image.
+Do not reuse ordinary narration for a presenter with incompatible casting.
 
-For parallel videos, let the host run one process per lesson with distinct
-`CODE2VIDEO_WORKSPACE`, `CODE2VIDEO_CACHE_DIR` and `--output` paths. Start with
-two workers, respecting memory and account limits. Reuse a workspace for retries
-to retain original job identities.
+Each generation has a unique directory under `outputs/code2video/` by default.
+Move the whole directory, including assets, to preserve offline replay:
 
-Use `--brief` to keep large receipts out of the host context; full evidence is
-still written to disk. Never trade away narration, frame rate or validation for
-claimed speed. Model token counts come only from actual usage receipts.
+```bash
+uv run --project "$SKILL_DIR" python "$SKILL_DIR/scripts/run.py" render \
+  --prepared /path/to/video-project/prepared.json --output /path/to/replay --brief
+```
+
+The command prints result paths. Inspect decoded frames, motion and narration,
+then the verification receipt. `--brief` shortens console output without
+disabling verification. Auto duration follows complete speech within 30–300
+seconds; fixed durations reject truncation and paragraph gaps over three seconds.
+
+Use `CODE2VIDEO_WORKSPACE` to select an explicit output workspace and
+`CODE2VIDEO_CACHE_DIR` to select a private cache. Default caches are temporary
+and scoped by workspace hash. Keep them for reuse; share only reviewed video
+projects, never credentials, provider caches or a live `.env`.
+
+## Develop or redistribute
+
+The root repository includes tests and release scripts, separate from the
+importable folder. See [maintenance](docs/MAINTENANCE.md) for test, audit and
+packaging commands. The root [`code2video.zip`](code2video.zip) and
+[`code2video-package.json`](code2video-package.json) contain the current release
+and its member hashes. No repository checkout is required after extraction.
+
+See the [English README](README.md) or [Chinese README](README.zh-CN.md)
+for prompts, all supported formats, options, defaults and 29 language codes.

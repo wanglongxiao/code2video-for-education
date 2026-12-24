@@ -6,6 +6,11 @@
    Select `--topic`, `--question`, `--input`, a reviewed `--lesson`, or a curated
    level. For an unfamiliar source, use `compile --live` to inspect the recognized
    input, lesson, final answer and listed mathematical checks before media work.
+   Different host or delegated models may wrap JSON in fences/prose or add
+   harmless fields; normalization handles those before validation and records
+   the audit in the compilation receipt. Required facts, answers, checks and
+   schema bounds stay strict. Never bypass a validation failure by silently
+   rewriting lesson content or resubmitting the same uncertain job.
    Read [input compilation](inputs.md) for file limits and page selection.
 2. Use concise teaching scenes appropriate to the subject and audience. A custom lesson may
    contain 2–12 scenes; each scene gets enough time for its actual narration.

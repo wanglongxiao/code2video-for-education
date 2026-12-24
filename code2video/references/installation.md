@@ -44,7 +44,7 @@ code2video/
         __init__.py
         portable.py
         seed_speech.py
-        byteplus.py
+        verification.py
       cli.py
       runtime.py
       startup/
@@ -84,10 +84,9 @@ The runtime has three boundaries: teaching/planning/rendering modules,
 caller configuration and measured-media contracts in `runtime.py`, and optional
 network transports under `adapters/`. `adapters/portable.py` implements the
 Harness bridge and compatible APIs. `adapters/seed_speech.py` implements native
-streaming speech with ordinary HTTP. Only `adapters/byteplus.py` imports the
-original project, and only when the caller selects that backend.
-Automatic selection never probes for the original project or a vendor SDK.
-No adapter imports a vendor SDK on the portable path.
+streaming speech with ordinary HTTP. All adapters are included; none imports
+the original project or a vendor SDK. `auto` selects direct HTTP, with ModelArk
+as its unconfigured default; `--backend harness` selects connected host tools.
 `visuals/` holds shot selection, bounded spatial specifications and local
 tabletop rendering, independent of those adapters.
 

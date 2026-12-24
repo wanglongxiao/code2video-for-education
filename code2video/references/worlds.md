@@ -13,6 +13,15 @@ establish factual realism, acting or geographic accuracy.
 
 ## Treatment
 
+The `circle_area` world uses four reviewed stages: radius, sector rearrangement,
+limiting rectangle, and the radius-three-centimeter calculation. Select it
+with `--topic "circle area"` for elementary or middle lessons. English and
+Mandarin scripts are local, with shorter narration below 45 seconds.
+The same integrated scene works with or without a registered presenter.
+It uses 48 conserved extruded sectors; the finite arrangement is approximate,
+and the exact formula follows as the pieces become arbitrarily fine.
+No generated picture or temporary renderer is required.
+
 Choose a model that actually represents the topic. Geometry uses a dimensional
 triangle and extruded area tiles. Gravitation uses separated spherical bodies,
 center distances and equal/opposite force arrows. Collision uses a moving,

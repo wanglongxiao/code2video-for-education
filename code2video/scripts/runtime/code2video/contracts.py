@@ -97,7 +97,7 @@ class ActingBeat(BaseModel):
     model_config = ConfigDict(extra="forbid")
     pose: int = Field(ge=0, le=7)
     expression: Literal["neutral","thinking","smile","surprise","approval"] = "neutral"
-    gesture: Literal["none","nod","thumbs_up","half_turn","raise_arm","palms_together",
+    gesture: Literal["none","nod","thumbs_up","half_turn","raise_arm","spread_arms","palms_together",
                      "open_palms","point","clap","salute","chin_rest"] = "none"
     start: float = Field(default=0,ge=0,lt=1)
     end: float = Field(default=1,gt=0,le=1)
@@ -144,7 +144,7 @@ class Lesson(BaseModel):
     art_direction: ArtDirection | None = None
     presentation: Literal["auto", "spatial", "board"] = "auto"
     world: Literal["auto", "geometry", "gravitation", "tectonics", "concept", "objects",
-                   "mathematics", "process", "mixed", "digestion", "farm_count"] = "auto"
+                   "mathematics", "process", "mixed", "digestion", "farm_count", "circle_area"] = "auto"
     scenes: list[Scene] = Field(min_length=2, max_length=12)
 
     @field_validator("language")

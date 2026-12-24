@@ -14,7 +14,7 @@ from .contracts import Lesson, Scene, VideoOptions
 from .inputs import Source, bounded_text
 from .lessons import adapt_duration, lesson_for
 from .math_checks import EqualityCheck, expression, verify
-from .prompting import compact_json, compact_schema
+from .prompting import compact_json, compact_schema, normalize_model_response
 
 
 class Compilation(BaseModel):
@@ -69,8 +69,16 @@ def local_compile(source: Source, options: VideoOptions):
         return None
     text = source.text.strip()
     if source.kind == "topic":
+        circle_key = re.sub(r"[\s_-]+", " ", text.casefold())
+        if options.level in {"elementary", "middle"} and circle_key in {
+                "circle area", "area of a circle", "\u5706\u7684\u9762\u79ef",
+                "\u6c42\u5706\u7684\u9762\u79ef", "\u5706\u5f62\u9762\u79ef", "\u6c42\u5706\u5f62\u9762\u79ef"}:
+            from .circle_lesson import circle_lesson
+            return Compilation(status="ready", source_text=text,
+                lesson=circle_lesson(options.level, options.language, options.duration),
+                checks=[EqualityCheck(lhs="3.14*3*3", rhs="28.26", purpose="Radius-three approximation")])
         from .subjects import subject_lesson
-        general = subject_lesson(text, options.level)
+        general = subject_lesson(text, options.level, options.duration)
         if general:
             return Compilation(status="ready", source_text=text, lesson=general,
                                explanation="Curated introductory conceptual lesson.")
@@ -185,6 +193,7 @@ def compile_source(source, options, cache):
     local = local_compile(source, options)
     receipt = []
     cache_hit = False
+    normalization = None
     if local is None:
         # Keep the schema/version, selected source pages and endpoint in the cache identity.
         identity = {"version": 3, "source": {k: v for k, v in source.payload().items()
@@ -254,7 +263,8 @@ def compile_source(source, options, cache):
                 "do not invent a problem requirement. Use a short ASCII lesson id. "
                 "Omit optional fields that equal their schema defaults; "
                 "keep complete narration, required fields, answers and checks. "
-                "Use exact rational arithmetic. Never include executable code.\nSOURCE:\n"
+                "Use exact rational arithmetic. Never include executable code. "
+                "Return exactly one JSON object using double quotes, without prose or Markdown fences.\nSOURCE:\n"
                 + compact_json({"kind": source.kind, "text": source.text,
                               "query": source.query, "pages": source.pages}))
             if len(prompt) > 16000:
@@ -270,11 +280,9 @@ def compile_source(source, options, cache):
         receipt = [{**saved["receipt"], "cache_hit": cache_hit}]
         if saved["status"] != "passed" or not saved.get("text"):
             raise RuntimeError(f"Planning failed; inspect original job {saved['receipt']['job_id']}.")
-        raw = saved["text"].strip()
-        if raw.startswith("```"):
-            raw = raw.split("\n", 1)[1].rsplit("```", 1)[0].strip()
         try:
-            local = Compilation.model_validate_json(raw)
+            payload, normalization = normalize_model_response(saved["text"], Compilation)
+            local = Compilation.model_validate(payload)
         except ValueError as error:
             raise ValueError(f"Invalid planning response; inspect original job "
                              f"{saved['receipt']['job_id']}; no resubmission occurred.") from error
@@ -293,5 +301,6 @@ def compile_source(source, options, cache):
                          "check_scope": "Only listed bounded equalities were verified; "
                                         "arbitrary word-problem interpretation is not a proof.",
                          "planning": receipt, "planning_cache_hit": cache_hit,
+                         "response_normalization": normalization,
                          "input_processing_seconds": round(source.seconds, 4),
                          "planning_seconds": round(time.monotonic() - started, 4)}

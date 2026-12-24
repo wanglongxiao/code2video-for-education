@@ -1,9 +1,13 @@
 """Image-relative lip landmarks and deterministic motion from measured narration."""
 from array import array
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
+import json
 import math
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 
 from ..runtime import digest
 
@@ -29,6 +33,69 @@ def landmark_triplet(value, size):
 
 RATE = 16000
 HZ = 50
+
+
+def fingerprint(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, allow_nan=False).encode()).hexdigest()
+
+
+def motion_binding(prepared, aligned):
+    return fingerprint({"version": 1, "aligned": aligned, "hz": HZ,
+        "audio": [a["sha256"] for a in prepared["speech"]],
+        "timeline": prepared["timeline"],
+        "language": prepared.get("lesson", {}).get("language"),
+        "narration": [s["narration"] for s in prepared.get("lesson", {}).get("scenes", [])]})
+
+
+def saved_motion(prepared, *, aligned=True):
+    """Validate portable motion against audio identities, narration and timing."""
+    record = prepared.get("presenter_motion")
+    try:
+        if not record or record["binding"] != motion_binding(prepared, aligned):
+            return None
+        voice = record["voice"]
+        if record["checksum"] != fingerprint(voice) or voice["hz"] != HZ:
+            return None
+        if len(voice["tracks"]) != len(prepared["speech"]):
+            return None
+        for track, part in zip(voice["tracks"], prepared["timeline"]):
+            if track["start"] != round(part["speech_start"]*1000)/1000 or track["end"] != part["speech_end"]:
+                return None
+            if not valid_aperture(track["aperture"]):
+                return None
+            previous = 0
+            for a, b, shape in track["cues"]:
+                if not (0 <= previous <= a < b <= 301 and shape in "ABCDEFGHX"):
+                    return None
+                previous = b
+            if aligned and not any(c[2] not in ("A", "X") for c in track["cues"]):
+                return None
+        return voice
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return None
+
+
+def valid_aperture(values):
+    return isinstance(values, list) and 0 < len(values) <= HZ*301 and all(
+        type(v) is int and 0 <= v <= 255 for v in values)
+
+
+def cached_envelope(path, key, root):
+    from ..runtime import cache_directory
+    directory = cache_directory(root)/"presenter-envelope-v1"
+    directory.mkdir(parents=True, exist_ok=True)
+    record = directory/(key+".json")
+    try:
+        saved = json.loads(record.read_text())
+        if valid_aperture(saved["values"]) and saved["checksum"] == fingerprint(saved["values"]):
+            return saved["values"]
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    values = envelope(path)
+    with tempfile.NamedTemporaryFile("w", dir=directory, delete=False) as stream:
+        json.dump({"values": values, "checksum": fingerprint(values)}, stream)
+    Path(stream.name).replace(record)
+    return values
 
 
 def envelope(path):
@@ -72,19 +139,33 @@ def speech_motion(prepared, root, *, aligned=False):
         return {"hz": HZ, "tracks": []}
     if not assets or len(assets) != len(parts):
         raise ValueError("Presenter lip sync requires one verified narration asset per scene.")
-    tracks, cache = [], {}
+    tracks, jobs, verified = [], {}, set()
     for i,(asset, part) in enumerate(zip(assets, parts)):
         path = Path(root) / asset["path"]
         key = asset["sha256"]
-        if not path.is_file() or digest(path) != key:
-            raise ValueError("Narration changed since preparation; cannot synchronize the presenter.")
+        identity = (str(path), key)
+        if identity not in verified:
+            if not path.is_file() or digest(path) != key:
+                raise ValueError("Narration changed since preparation; cannot synchronize the presenter.")
+            verified.add(identity)
         text=(prepared["lesson"]["scenes"][i]["narration"] if aligned and
               prepared.get("lesson",{}).get("language")=="en" else None)
-        if (key,text) not in cache:
-            from .articulation import cached_cues
-            from ..runtime import cache_directory
-            cache[key,text] = {"aperture": envelope(path), "cues": cached_cues(
-                path, key, cache_directory(root)/"presenter-cues",text) if aligned else []}
-        tracks.append({"start": round(part["speech_start"]*1000)/1000, "end": part["speech_end"],
-                       **cache[key,text]})
-    return {"hz": HZ, "tracks": tracks}
+        jobs[key,text] = path
+        tracks.append(((key,text), part))
+    saved = saved_motion(prepared, aligned=aligned)
+    if saved is not None:
+        return saved
+    def analyze(item):
+        (key,text), path = item
+        from .articulation import cached_cues
+        from ..runtime import cache_directory
+        return (key,text), {"aperture": cached_envelope(path, key, root), "cues": cached_cues(
+            path, key, cache_directory(root)/"presenter-cues", text) if aligned else []}
+    # Each recognizer already uses two threads. Keep cold alignment bounded.
+    with ThreadPoolExecutor(max_workers=min(2, len(jobs))) as workers:
+        cache = dict(workers.map(analyze, jobs.items()))
+    voice = {"hz": HZ, "tracks": [{"start": round(part["speech_start"]*1000)/1000,
+        "end": part["speech_end"], **cache[key]} for key,part in tracks]}
+    prepared["presenter_motion"] = {"binding": motion_binding(prepared, aligned),
+        "checksum": fingerprint(voice), "voice": voice}
+    return voice

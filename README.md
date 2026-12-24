@@ -1,112 +1,186 @@
 # Code2Video for Education
 
-[简体中文](README.zh-CN.md) · [Download the Skill](https://github.com/wanglongxiao/code2video-for-education/releases/latest/download/code2video.zip) · [Import guide](CODE2VIDEO-IMPORT-GUIDE.md) · [Changelog](CHANGELOG.md)
+[简体中文](README.zh-CN.md) · [Download Skill ZIP](https://github.com/wanglongxiao/code2video-for-education/raw/refs/heads/main/code2video.zip) · [Import guide](CODE2VIDEO-IMPORT-GUIDE.md) · [Changelog](CHANGELOG.md)
 
-**Turn a prompt, worksheet, screenshot, or PDF into an animated teaching video.** Give your AI assistant a topic, a problem, or a lesson plan. Code2Video turns the explanation into moving diagrams, 3D demonstrations, captions, and a narrated MP4.
+**Turn a topic, question, worksheet or portrait into an animated teaching video.**
+Code2Video builds moving explanations, narrated lessons and worked solutions,
+then exports an MP4 with captions and a portable project for offline rendering.
+It supports lessons with or without a speaking presenter.
 
-The goal is to make video lessons easy to create across ages and subjects, with any AI host that exposes the capabilities the task needs. Built-in animation covers examples such as fractions, Pythagoras, calculus, gravity, plate tectonics, and chemistry. For new subjects, the assistant can write a structured lesson, use animated diagrams, or draft new animation code for review.
+Version **0.19.0** is a self-contained Skill. Use any AI host that can read files
+and run the required tools. No TRAE installation, particular host LLM, original
+checkout, vendor SDK, keychain or cloud storage account is required. Importing
+the Skill does not provide models, paid API access or a rendering machine.
 
-## Get started
+## Use the Skill
 
-1. Download [`code2video.zip`](code2video.zip). Import it into an AI chatbot or harness with custom Skill support. If there is no ZIP importer, extract it and ask the assistant to read `code2video/SKILL.md`.
-2. Let the assistant run preflight for coding ability, runtime/install permissions and the workspace `MODELARK_APIKEY`. If absent, enter it privately using the setup script in the import guide. Run the four bounded provider checks for coding, VLM, images and Seed Audio; keep the successful profile.
-3. Paste a prompt and attach any source files. The assistant should return the MP4, captions, useful previews, and a generation manifest.
+1. Download [`code2video.zip`](code2video.zip) and import it with your host's
+   custom-Skill importer. If ZIP import is unavailable, extract the complete
+   `code2video/` folder and ask the assistant to read `code2video/SKILL.md`.
+2. Ask the assistant to run preflight. Generation requires Python 3.11+ and
+   FFmpeg/ffprobe; spatial animation also needs Node.js 20+, Chromium and the
+   pinned rendering packages. A chat-only host needs an external execution tool.
+3. Choose connected host tools (`--backend harness`) or a direct API. ModelArk
+   HTTP is the default; other compatible APIs need their own URL, key and
+   supported model choices. Configure keys privately, never in a chat prompt.
+4. Send your prompt and attach source files. The assistant reviews the teaching
+   content, creates necessary media, renders and checks the video. See the
+   [import guide](CODE2VIDEO-IMPORT-GUIDE.md) for exact setup commands.
 
-> Use code2video to make a 60-second English animation for elementary school students. Slice a pizza to show why one half equals two quarters.
->
-> Use code2video to make a Pixar-style Japanese teaching video about the Pythagorean theorem. Show how the areas of the two smaller squares relate to the largest square.
->
-> Use code2video to solve the attached PDF problem. Show each step and verify the answer. Make a 90-second, 9:16 video in Spanish.
+The host keeps its selected LLM. Internal API model flags do not switch the
+model running the assistant. Connected tools are integrated through a documented
+request/response bridge; they are not discovered automatically.
 
-> Use the attached illustrated presenter to explain the human digestive system in English. Give the character a friendly masculine voice. Follow a bite of toast from mouth to anus, and show separately where bile and pancreatic enzymes enter the small intestine. Deliver a 720p video with captions.
+## Prompt examples
 
-> Use this character as a photorealistic teacher with a feminine Mandarin voice. Solve x² − 5x + 6 = 0 by factoring and with the quadratic formula. Include both roots and verify them. Add subtle facial expression and arm gestures while she speaks.
+**Concept, no presenter**
 
-> Use the uploaded illustrated guide to explain the eight-head, twenty-two-foot chicken-and-rabbit problem in Mandarin. Have her think at the question, point to the model during the swaps and smile at the final check. Reuse matching poses and narration; deliver the MP4 and captions.
+> Use code2video to make a 60-second English lesson about the area of a circle for elementary students. Use warm Pixar-style visuals, 16:9, 720p and narration. Animate the circle's sectors rearranging to explain A = πr². Do not add a presenter.
 
-> Use my uploaded teacher as the narrator. Remove the photo background, keep her glasses and white shirt, and use a feminine Mandarin voice. Explain why swapping a chicken for a rabbit adds two feet. Check the cutout and lip sync before delivery.
+**Uploaded speaking presenter**
 
-**Aim for about 3–4 minutes for a typical short lesson after setup.** That is a planning target, not a guarantee or measured average. Model response times, first-run installs, provider queues, video length, resolution, and complexity all affect the result.
+> Use code2video and the uploaded illustrated character as the presenter. Make a 40-second English lesson about the human digestive system. Use a young-adult feminine voice direction. Match the mouth to the actual narration and add natural head, shoulder and visible-arm movement. Keep the presenter and anatomy animation in one scene.
 
-## What it supports
+**Solve a PDF or screenshot**
 
-| Setting | Supported values | If omitted |
+> Use code2video to solve the attached PDF question on page 2 for middle school students. Explain every step, check the answer and keep all given conditions. Use Spanish narration, 90 seconds, 9:16 and 1080p.
+
+**Automatically timed university lesson**
+
+> Use code2video to explain derivatives and tangent lines at university level. Use realistic styling, a cool palette, English narration and 21:9. Choose the duration from the complete narration, within 30–300 seconds.
+
+**Silent lesson and reference clip**
+
+> Use code2video to make a silent 30-second 3D demonstration of the Pythagorean theorem, 16:9 and 720p. Use the attached reference clip to guide colors and pacing while creating a new teaching animation.
+
+Natural-language times such as “40 seconds” or “1.5 minutes” are converted by
+the host to seconds. CLI `--duration` accepts a number such as `40` or `90`,
+or `auto`; it does not accept `40s`, `01:30` or `1.5m`.
+
+## Supported features and inputs
+
+| Area | Support |
+| --- | --- |
+| Teaching | Topic explanations and worked questions across mathematics, physics, chemistry, biology, language, history, geography, economics and other subjects |
+| Audience | Preschool, elementary, middle school, university and graduate; easy, standard or advanced difficulty |
+| Direct input | Topic text, written question, UTF-8 `.txt` / `.md`, reviewed Lesson JSON |
+| Documents | Unlocked text PDFs, scanned PDFs, pages with diagrams; page or keyword selection |
+| Question images | PNG, JPEG, WEBP |
+| Production media | Character images, transparent presenters, backgrounds and local reference videos |
+| Animation | Typed mathematical diagrams, moving objects, traced relationships, subject-specific spatial worlds and explicit board/tabletop layouts |
+| Speaking presenter | Background removal, reviewed voice and age direction, audio-driven mouth motion, registered facial/body landmarks and reviewed acting poses |
+| Narration | Seed Audio 1.5 by default; optional native Seed Speech, compatible TTS or connected host tools; sound-off mode skips synthesis |
+| Reuse | Hash-checked lessons/media, compatible casting, saved mouth tracks and portable project assets |
+| Delivery | H.264 MP4, SRT captions, preview frames/contact sheet, lesson/options, `prepared.json`, copied media and generation/verification receipts |
+| Custom visuals | Draft new animation code for review; generated code is never executed automatically |
+
+Question files are limited to **20 MiB**, normalized text to **6,000 characters**,
+and question images to **2,200 pixels per edge / 20 million pixels**. Select
+at most four PDF pages; longer documents require `--pages` or `--query`.
+Keyword selection supports text PDFs up to 200 pages. Scanned books require
+explicit page selection. See [input details](code2video/references/inputs.md).
+
+Uploaded presenters require measured lip points and a reviewed voice direction.
+Age direction is a creative performance brief, not an age inferred from a face.
+Visible joints must be registered for body motion; hidden hands are not invented.
+Mouth/body animation is lightweight 2D deformation, not full performance capture.
+Reference analysis supplies palette/pacing evidence; narrative adaptation still
+requires a reviewed topic-specific storyboard.
+
+## Options and exact defaults
+
+Omitting tone/style uses **warm/Pixar** at every level. Explicit `auto` for these
+two options uses the audience mapping below. Other defaults resolve as shown.
+
+| Option | Supported values | Omitted default / `auto` |
 | --- | --- | --- |
-| Teaching input | Topic, written question, UTF-8 TXT/MD, unlocked text or scanned PDF, PNG/JPEG/WebP question image, or reviewed Lesson JSON | Supply a topic or question for your own lesson; the CLI can run a built-in sample |
-| Audience | Preschool, elementary, middle school, university, graduate | Elementary |
-| Subject and difficulty | Subject inferred from input or set explicitly; easy, standard, advanced | Inferred subject; standard difficulty |
-| Duration | 30–300 seconds, or `auto` | Measured narration plus short transitions; 60 seconds if sound is off |
-| Style | Cartoon, Pixar-style (`pixar`), `3d`, realistic, legacy 2D comic, `auto` | Pixar-style |
-| Color tone | Warm, cool, neutral, `auto` | Warm |
-| Aspect ratio | 1:1, 1:2, 2:1, 4:3, 3:4, 16:9, 9:16, 3:2, 2:3, 21:9, 9:21 | 16:9 |
-| Resolution | 360p, 480p, 720p, 1080p, 2K, 4K; measured on the short edge | 720p (1280 × 720 at 16:9) |
-| Frame rate | 12–60 fps through the options JSON | 24 fps |
-| Narration | On or off; Seed Audio 1.5; explicit legacy Seed Speech also available | On |
-| Language | 29 language options; voice access varies by provider | English |
-| Output | H.264 MP4, SRT captions, previews, and a manifest | Generated in a new output folder |
+| Level | `preschool`, `elementary`, `middle`, `university`, `graduate` | `elementary` |
+| Subject | Any short subject name | `auto`: infer from input |
+| Difficulty | `easy`, `standard`, `advanced` | `standard` |
+| Tone | `warm`, `cool`, `neutral`, `auto` | Omitted: `warm`; auto: young learners warm, university/graduate or advanced cool, otherwise neutral |
+| Style | `cartoon`, `pixar`, `3d`, `comic`, `realistic`, `auto` | Omitted: `pixar`; auto: young learners Pixar, university/graduate or advanced realistic, otherwise comic |
+| Duration | Numeric **30–300 seconds** or `auto` | `auto`: complete measured narration plus short transitions; silent auto is 60 seconds |
+| Ratio | `1:1`, `1:2`, `2:1`, `4:3`, `3:4`, `16:9`, `9:16`, `3:2`, `2:3`, `21:9`, `9:21`, `auto` | `16:9` |
+| Resolution | `360p`, `480p`, `720p`, `1080p`, `2K`, `4K`, `auto` | `720p` |
+| Sound | `on`, `off`, `auto` | `on` |
+| Language | The 29 codes below or `auto` | English (`en`) |
+| Presentation | `auto`, `spatial`, `board` | `auto`: supported subject world; board is an explicit choice |
+| Frame rate | 12–60 through options JSON / Python | 24 fps |
+| Speech provider | `auto`, `seed-audio`, `seed-speech` | `seed-audio` |
+| Presenter voice | `masculine`, `feminine`, `neutral` | Required reviewed direction for each speaking presenter |
+| Presenter age | `child`, `teen`, `young-adult`, `adult`, `older-adult` | Adult narration when omitted |
+| Native Seed Speech | Compatible speaker/resource | Ordinary narration: configured voice, otherwise `zh_female_vv_uranus_bigtts`; resource `seed-tts-2.0`; presenters require compatible casting |
 
-Omitting style and tone gives Pixar-style and warm at every level. **Explicit `auto`** uses Pixar-style/warm for preschool or elementary, comic/neutral for middle school, and realistic/cool for university, graduate, or advanced difficulty. The default presentation is a subject-specific spatial demonstration; ask for `board` to use board instruction. There is no default uploaded presenter, background, or reference clip. For longer PDFs, select 1–4 pages (`--pages`) or identify them with a text query (`--query`).
+Resolution is the **short edge**, rounded to even dimensions: 720p/16:9 is
+1280×720; 720p/9:16 is 720×1280; 2K/4K short edges are 1440/2160.
+Fixed durations must fit all narration with paragraph gaps no longer than
+three seconds. A conflicting script must be revised or given more time; speech
+is never cut to fit. Style changes affect generated artwork/materials, not the
+pixels of an existing uploaded image without a separate restyling step.
 
-The recommended Harness LLM and default internal LLM/VLM are `deepseek-v4-1-flash-261214` with **high** reasoning. The Skill cannot switch the host's active model; explicitly selected alternatives remain supported. Images default to `dola-seedream-5-0-flash-26091`, narration to **Seed Audio 1.5**, with bounded concurrent preparation. Direct ModelArk maps those media names to `dola-seedream-5-0-flash-260915` and `dola-seed-audio-1-5-261128`. Explicit deployments are preserved. One `MODELARK_APIKEY` serves the default routes. System voices are never used.
+| Code | Language | Code | Language |
+| --- | --- | --- | --- |
+| `zh` | Chinese | `ja` | Japanese |
+| `ko` | Korean | `th` | Thai |
+| `id` | Indonesian | `vi` | Vietnamese |
+| `ms` | Malay | `fil` | Filipino |
+| `en` | English | `de` | German |
+| `fr` | French | `pt-BR` | Brazilian Portuguese |
+| `pt-PT` | European Portuguese | `es` | Spanish |
+| `it` | Italian | `ru` | Russian |
+| `nl` | Dutch | `pl` | Polish |
+| `tr` | Turkish | `sv` | Swedish |
+| `fi` | Finnish | `da` | Danish |
+| `no` | Norwegian | `cs` | Czech |
+| `hu` | Hungarian | `el` | Greek |
+| `ro` | Romanian | `ar` | Arabic |
+| `hi` | Hindi | | |
 
-Speaking portraits require a reviewed masculine, feminine or neutral **voice brief**; no gender is inferred for real people. Seed Audio receives that direction in its prompt, so voice identity and articulation require listening review, not a claimed gender classifier or fixed speaker ID. Narration is checked for silence longer than three seconds.
+All language codes are accepted by the configuration. Actual synthesis needs
+a compatible provider/voice and account access. All 29 languages, handwriting
+quality and every subject/style/resolution combination have not been verified.
 
-**Languages:** Chinese (`zh`), Japanese (`ja`), Korean (`ko`), Thai (`th`), Indonesian (`id`), Vietnamese (`vi`), Malay (`ms`), Filipino (`fil`), English (`en`), German (`de`), French (`fr`), Brazilian Portuguese (`pt-BR`), European Portuguese (`pt-PT`), Spanish (`es`), Italian (`it`), Russian (`ru`), Dutch (`nl`), Polish (`pl`), Turkish (`tr`), Swedish (`sv`), Finnish (`fi`), Danish (`da`), Norwegian (`no`), Czech (`cs`), Hungarian (`hu`), Greek (`el`), Romanian (`ro`), Arabic (`ar`), and Hindi (`hi`). Available voices, fonts, and language quality depend on the host.
+## Models and credentials
 
-**Optional production media:** Add PNG, JPEG, or WebP character and background images (up to eight per role). A 0.5–300 second MP4, MOV, MKV, WebM, or AVI reference clip can guide palette and editing rhythm. To reuse its narrative structure, ask the assistant to review the storyboard and write a new lesson that follows the same beats. The original footage and audio are not inserted into the lesson.
+Internal API defaults are `deepseek-v4-1-flash-261214` for planning and vision,
+`dola-seedream-5-0-flash-26091` for images, `seed-audio-1.5` for narration, and
+`high` reasoning. Flags override process variables, then workspace `.env`, then
+defaults. Vision is configured independently of the text model.
 
-## Run on your own host
+Use `--llm-model`, `--vision-model`, `--image-model` and `--audio-model` to select
+available models. The default ModelArk route uses the caller's `MODELARK_APIKEY`;
+compatible endpoints use their own key. The Harness bridge keeps credentials in
+the host's connected tools. No AK/SK or live key is bundled.
 
-For a **speaking presenter**, attach a front-facing portrait with a visible,
-resting mouth and say “use this character to explain the lesson.” The host
-marks its lip seam and chooses a voice direction before synthesis. Supply
-`--presenter-voice masculine`, `feminine` or `neutral` per speaker. The
-selected voice must support the lesson language; an incompatible default is
-not silently reused. Install Rhubarb Lip Sync for voiced portraits.
-For natural movement the host also measures visible eyes, brows, shoulders and
-limbs and passes `--presenter-motion`. With no map the CLI keeps lip-only
-animation. Matching a drawing to live-action style requires a reference-aware
-image tool; the default is to preserve supplied artwork.
-Speaking portraits now get a transparent background by default. Clean alpha
-is reused; a simple backdrop is removed locally. For busy backgrounds use
-a reviewed `--presenter-mask` or optional local U2NetP segmentation. No model
-download or image upload is implicit. Ordinary background images are unchanged.
-For a directed performance, `scene.acting` chooses a registered pose, expression,
-gesture and emphasis interval within a spoken scene. Without a direction the
-cast rotates by scene. Unseen hand shapes require matching artwork.
-Mouth shapes follow the final narration and return to rest in pauses without another model call. English alignment also uses the lesson transcript. See `references/presenter.md`
-inside the Skill for the CLI flags and supported poses.
+See [providers](code2video/references/providers.md), [speech](code2video/references/speech.md)
+and [security](docs/SECURITY.md). Only actual provider usage receipts count as
+token measurements; missing counters remain unknown. Completion time depends
+on the selected route, cache, provider and rendering machine.
 
-Python 3.11+, FFmpeg, and ffprobe are required. Spatial rendering also uses Node.js 20+, Chrome or Chromium, and the supplied dependency setup. Imported Skills can use connected host tools or compatible APIs; the ZIP does not include an account or model access. Uploaded diagrams and scanned PDFs may also need vision. For a curated silent lesson, no image model, coding model, or TTS call is required.
+## Source and maintenance
 
-From your intended output workspace, set `SKILL_DIR` to the extracted Skill folder. The first check works before installing Python packages:
-
-```bash
-python3 "$SKILL_DIR/scripts/run.py" preflight --for generate \
-  --topic "Pythagorean theorem" --level middle --backend harness --sound off
+```text
+code2video/                  # Complete importable Skill; sole runtime source
+  SKILL.md
+  references/                # Instructions loaded only when needed
+  assets/templates/          # Input/configuration templates without secrets
+  scripts/runtime/code2video/
+scripts/                     # Audited release tooling
+tests/                       # Portable regression tests and small fixtures
+docs/                        # Maintenance, security and release verification
+code2video.zip               # Current standalone release
+code2video-package.json      # Archive hashes and redacted scan receipt
 ```
 
-After the [setup and preflight steps](CODE2VIDEO-IMPORT-GUIDE.md), run a local smoke test:
+Developer setup and verification:
 
 ```bash
-uv run --project "$SKILL_DIR" python "$SKILL_DIR/scripts/run.py" generate \
-  --topic "Pythagorean theorem" --level middle --backend harness \
-  --sound off --duration 30 --resolution 360p --brief
+uv sync --group dev
+uv run code2video plan --topic "circle area" --level elementary
+uv run pytest -q
+uv run python scripts/package_code2video.py
 ```
 
-To make **several videos in parallel**, ask the AI host to start one `generate` process per lesson in a separate job workspace, with its own output and cache. Start with two workers and adjust to the machine and provider limits. Within a lesson, image preparation and speech synthesis can also run concurrently. See [parallel usage](CODE2VIDEO-IMPORT-GUIDE.md#5-reprocess-or-parallelize).
-
-Code2Video saves model calls by using local geometry and code for the frames, keeping image generation to the shots that need it, and reusing working lesson, artwork, and speech assets. A preflight check, a reviewed lesson plan, and saved media receipts help prevent avoidable reruns. New topics and unfamiliar visuals still need a teaching and playback check.
-
-For an agent-driven run, add `--brief`: detailed receipts stay on disk and
-the terminal returns progress and the report path. Omit it for full terminal
-output. Both modes use the same frames, encoding settings and verification.
-
-Each video has its own `<topic>-<level>-<timestamp>-<id>/` project directory.
-It includes `lesson.json`, `options.json`, `prepared.json`, local media under
-`assets/`, captions, previews and a manifest. Move the whole folder and run
-`code2video render --prepared /path/to/project/prepared.json --output /path/to/new-output`
-to revise the layout without provider calls or the old cache. The Skill and
-runtime dependencies are installed separately.
-
-If you are building lessons, star the repo to follow updates or open an issue with a topic, target age, and the animation you would like to see.
+Packaging requires Gitleaks. Test outputs, caches, local configuration and
+generated video projects stay out of Git and the ZIP.
+See [maintenance](docs/MAINTENANCE.md) and [release verification](docs/VERIFICATION.md).

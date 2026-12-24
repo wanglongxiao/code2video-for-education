@@ -17,7 +17,9 @@ const route = new Map([
   ["/farm.mjs",[join(here,"farm.mjs"),"text/javascript"]],
   ["/presenter.mjs", [join(here, "presenter.mjs"), "text/javascript"]],
   ["/performance.mjs", [join(here,"performance.mjs"),"text/javascript"]],
+  ["/motion.mjs", [join(here,"motion.mjs"),"text/javascript"]],
   ["/mathematics.mjs", [join(here, "mathematics.mjs"), "text/javascript"]],
+  ["/circle.mjs", [join(here, "circle.mjs"), "text/javascript"]],
   ["/three.mjs", [join(spec.dependencies, "three/build/three.module.js"), "text/javascript"]],
 ]);
 const server = createServer(async (req, res) => {

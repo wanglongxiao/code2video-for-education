@@ -30,7 +30,7 @@ def read_profile(path):
     p = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(p, dict) or set(p) - {"backend", "install", "binding", *FEATURES}:
         raise ValueError("Unexpected host profile fields.")
-    if p.get("backend") not in {"harness", "openai", "byteplus"} or (
+    if p.get("backend") not in {"harness", "openai"} or (
             p.get("install", "unknown") not in {"allowed", "denied", "unknown"} or
             any(p.get(k, "unknown") not in STATES for k in FEATURES)):
         raise ValueError("Invalid host capability state.")
@@ -48,6 +48,13 @@ def provider_binding(settings):
           "CODE2VIDEO_SPEECH_BASE_URL","CODE2VIDEO_SPEECH_API_KEY","SPEECH_BASE_URL",
           "SPEECH_APIKEY","SPEECH_TTS_SPEAKER","CODE2VIDEO_SPEECH_PROTOCOL")
     return hashlib.sha256(json.dumps({k:settings.get(k) for k in keys},sort_keys=True).encode()).hexdigest()
+
+
+def cached_profile(root):
+    """Read only evidence previously written by explicit provider verification."""
+    from ..runtime import cache_directory
+    path = cache_directory(root)/"verified-capabilities.json"
+    return read_profile(path) if path.is_file() else {}
 
 
 def require_capability(report, capability):
@@ -189,6 +196,8 @@ def assess(args, root, profile):
             ("CODE2VIDEO_VISION_MODEL",args.vision_model),("CODE2VIDEO_IMAGE_MODEL",args.image_model),
             ("CODE2VIDEO_REASONING_EFFORT",args.reasoning_effort)] if value}
         settings = load_settings(root=root, overrides=overrides)
+        if not profile:
+            profile = cached_profile(root)
         backend = settings.backend
         if (production and not existing and sound) or "tts" in (args.check or []):
             engine = audio_route(args, options, settings)
@@ -198,15 +207,21 @@ def assess(args, root, profile):
         missing.extend(spatial_missing(runtime))
     speaking_cast = getattr(args, "speaker_mouth", []) and sound
     if existing and args.prepared:
+        from ..visuals.presenter import saved_motion
+        from ..casting import validate_presenter_speech
+        try:
+            for item in (items if isinstance(items, list) else [items]):
+                validate_presenter_speech(item)
+        except ValueError:
+            missing.append("regenerate_presenter_audio_for_selected_cast")
         speaking_cast = any(i.get("options", {}).get("sound") != "off" and
             any("mouth" in c for c in (i.get("production_media") or {}).get("characters", []))
+            and saved_motion(i) is None
             for i in (items if isinstance(items, list) else [items]))
     if production and speaking_cast and not runtime["presenter_aligner"]:
         missing.append("rhubarb_for_speaking_presenter")
     if args.action != "plan":
         missing.extend(k for k in ("output_writable", "cache_writable") if not runtime[k])
-    if not existing and backend == "byteplus" and importlib.util.find_spec("code2eduvideo") is None:
-        missing.append("optional_original_project")
     cast = []
     if settings and getattr(args,"speaker_mouth",[]) and sound and args.action in {"plan","generate"}:
         from ..contracts import VideoOptions
@@ -214,7 +229,8 @@ def assess(args, root, profile):
         opts = VideoOptions.model_validate({**{"language":args.language,"resource":args.resource,
             "speaker":args.speaker,"speech_provider":args.speech_provider},**options}).resolved()
         try:
-            cast=cast_voices(args.presenter_voice,len(args.speaker_mouth),opts,settings,args.voice_catalog)
+            cast=cast_voices(args.presenter_voice,len(args.speaker_mouth),opts,settings,args.voice_catalog,
+                            ages=getattr(args,"presenter_age",None))
             engine=cast[0]["engine"]
         except (ValueError, KeyError, TypeError, OSError):
             missing.append("review_presenter_voice_and_language_catalog")
@@ -247,8 +263,8 @@ def assess(args, root, profile):
             "action": args.action, "backend": backend, "runtime": runtime, "services": services,
             "presenter_cast":cast,
             "installation": installation, "missing": missing, "provider_probes_sent": 0,
-            "harness_model": {"recommended":"deepseek-v4-1-flash-261214","reasoning_effort":"high",
-                              "selection":"Set in the host; the Skill does not change its own host model."},
+            "harness_model": {"selection": "Use the caller's active host model.",
+                              "required_model": None},
             "remediation": ("Set MODELARK_APIKEY securely in the workspace environment, then verify-provider. Do not paste the key into chat."
                             if "modelark_api_key" in missing else
                             "See references/preflight.md; resolve missing items and rerun the same check."

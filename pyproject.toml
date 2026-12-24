@@ -1,0 +1,18 @@
+[project]
+name = "code2video-development"
+version = "0.19.0"
+description = "Development and release workspace for the portable Code2Video Skill"
+requires-python = ">=3.11"
+dependencies = [
+    "code2video-skill",
+    "PyYAML>=6.0,<7",
+]
+
+[dependency-groups]
+dev = ["pytest>=8,<10"]
+
+[tool.uv.sources]
+code2video-skill = { path = "code2video", editable = true }
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

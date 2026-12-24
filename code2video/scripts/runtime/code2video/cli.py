@@ -45,7 +45,7 @@ def main(argv=None):
     parser.add_argument("--prepare-only", action="store_true",
                         help="Prepare media without rendering; inspect surfaces before rendering.")
     parser.add_argument("--prepared", type=Path, help="Prepared media receipt for the render action.")
-    parser.add_argument("--backend", choices=["auto", "harness", "openai", "byteplus"])
+    parser.add_argument("--backend", choices=["auto", "harness", "openai"])
     parser.add_argument("--image-model", help="Caller-selected image model.")
     parser.add_argument("--llm-model", help="Caller-selected planning and temporary-code model.")
     parser.add_argument("--audio-model", help="Caller deployment ID for seed-audio-1.5.")
@@ -69,6 +69,8 @@ def main(argv=None):
     parser.add_argument("--presenter-voice", choices=["masculine","feminine","neutral"], action="append",
                         default=[], help="Reviewed voice casting direction for each speaking portrait.")
     parser.add_argument("--voice-catalog", type=Path, help="Caller-reviewed voice IDs, presentation and languages.")
+    parser.add_argument("--presenter-age", choices=["child","teen","young-adult","adult","older-adult"],
+                        action="append", default=[], help="Creative performance age, one per presenter.")
     parser.add_argument("--presenter-motion",type=Path,action="append",default=[],
                         help="One JSON file of visible face and body landmarks per speaking portrait.")
     parser.add_argument("--presenter-mask",type=Path,action="append",default=[],
@@ -80,6 +82,8 @@ def main(argv=None):
         parser.error("Supply one motion map per registered speaker.")
     if args.presenter_voice and not args.speaker_mouth:
         parser.error("--presenter-voice requires a speaking portrait.")
+    if args.presenter_age and len(args.presenter_age) != len(args.speaker_mouth):
+        parser.error("Supply one --presenter-age per speaking portrait.")
     if args.presenter_image:
         if args.character_image:
             parser.error("Choose a rotating presenter cast or a decorative cast, not both.")
@@ -97,9 +101,11 @@ def main(argv=None):
     preview = args.action == "preflight"
     if preview:
         args.action = args.target or "generate"
+    preflight_started = time.monotonic()
     try:
         profile = read_profile(args.capabilities or os.environ.get("CODE2VIDEO_CAPABILITIES_FILE"))
         checks = assess(args, PROJECT_ROOT, profile)
+        preflight_seconds = round(time.monotonic()-preflight_started, 4)
     except (ValueError, OSError, TypeError, KeyError, ImportError, AttributeError) as exc:
         # Configuration files can contain private values. Do not echo their contents.
         print(json.dumps({"event": "preflight", "status": "blocked",
@@ -149,8 +155,16 @@ def main(argv=None):
         if args.layout:
             items[0]["scene_layout"] = json.loads(args.layout.read_text())
         for item in items:
+            item["media_prepare_seconds"] = 0
+            item["localization_seconds"] = 0
+            item["input_compilation"] = {}
+            item["localization"] = []
+            for asset in [*item.get("speech", []), *item.get("scene_artwork", {}).values()]:
+                asset["cache_hit"] = True
             result = render(item, PROJECT_ROOT, args.output)
             print(json.dumps({"event": "video_verified", **result}), flush=True)
+        print(json.dumps({"event": "command_complete", "elapsed_seconds":
+            round(time.monotonic()-command_started, 4), "preflight_seconds": preflight_seconds}), flush=True)
         return 0
     if args.prepared or (args.prepare_only and args.action != "generate"):
         parser.error("Use --prepare-only with generate and --prepared with render.")
@@ -310,6 +324,7 @@ def main(argv=None):
             print(json.dumps({"event": "video_verified", **result}), flush=True)
         from .metrics import usage_summary
         summary = {"status": "passed", "elapsed_seconds": round(time.monotonic() - command_started, 2),
+                   "preflight_seconds": preflight_seconds,
                    "media_wall_seconds": round(media_wall_seconds, 4),
                    "input_processing_seconds": round(source.seconds, 4) if source else 0,
                    "planning_seconds": [item["input_compilation"].get("planning_seconds", 0)

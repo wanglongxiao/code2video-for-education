@@ -1,8 +1,8 @@
 # Models and host-independent execution
 
-The recommended Harness LLM is `deepseek-v4-1-flash-261214`, reasoning `high`.
-Select it in the host unless the user chooses another model. The Skill cannot
-discover or change every host's active model. Its own API model defaults are:
+Use the caller's selected Harness LLM. No particular model family or IDE is
+required; the host must expose the capabilities needed by the chosen route.
+Host model selection is independent of the runtime's API model defaults:
 
 | Use | Flag | Environment | Default |
 | --- | --- | --- | --- |

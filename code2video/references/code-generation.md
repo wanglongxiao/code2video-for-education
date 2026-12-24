@@ -17,10 +17,15 @@ uv run --project "$SKILL_DIR" python "$SKILL_DIR/scripts/run.py" draft-code \
 
 `draft-code` compiles the lesson, makes one cached language-model request,
 and writes a `.py` file and receipt under the external workspace-scoped cache.
-The result defines `draw_board(draw, scene_index, progress)` for a transparent
-1500×960 Pillow drawing plane. It records the actual model, reasoning effort,
-request ID, source hash and provider usage. It checks Python syntax and the
-entry-point name only; it does not execute or certify the returned code.
+The result defines `draw_board(draw, scene_index, progress)` with exactly three
+positional parameters for a transparent 1500×960 Pillow drawing plane.
+Fenced replies with surrounding prose are extracted deterministically. It
+records the actual model, reasoning effort, request ID, source hash and
+provider usage. Before returning, it runs static contract checks: valid Python,
+entry signature, allowlisted imports (`__future__`, `math`, `PIL`, `typing`)
+and no file/network/exec calls. The receipt lists `contract_checks` and
+`review_required`; these checks are not a sandbox and do not certify scientific
+or visual correctness. The code is never executed by this command.
 
 The calling assistant should inspect the entire draft, remove unexpected
 imports or operations, check scientific statements and render representative

@@ -1,0 +1,81 @@
+{
+  "id": "calculus-change-and-accumulation",
+  "title": "Calculus: change and accumulation",
+  "level": "university",
+  "language": "en",
+  "illustration": "A university mathematics professor in a warmly lit lecture room beside a large blank ivory board.",
+  "scenes": [
+    {
+      "title": "Two questions, one subject",
+      "narration": "Calculus connects two questions: how fast is something changing, and how much has accumulated? Use f of x equals x squared to see derivatives and definite integrals as related ways to understand a curve.",
+      "equation": "f(x) = x²",
+      "visual": "derivative",
+      "stage": 0,
+      "values": [2]
+    },
+    {
+      "title": "Start with an average rate",
+      "narration": "At x equals two, the output is four. Move to two plus h. The change in output divided by h is an average rate of change: the secant slope through these two points.",
+      "equation": "Average rate = [f(2 + h) - f(2)] / h",
+      "visual": "derivative",
+      "stage": 1,
+      "values": [2]
+    },
+    {
+      "title": "Simplify the difference quotient",
+      "narration": "Expand two plus h squared, then subtract four. The numerator becomes four h plus h squared. For nonzero h, dividing gives four plus h. As h approaches zero, the slopes approach four.",
+      "equation": "[(2 + h)² - 4] / h = 4 + h   (h ≠ 0)",
+      "visual": "derivative",
+      "stage": 3,
+      "values": [2]
+    },
+    {
+      "title": "The tangent gives a local rate",
+      "narration": "That limit is the derivative. At the point two, four, the tangent line is y equals four x minus four. Nearby, a small input change gives an output change of approximately four times that amount.",
+      "equation": "f'(2) = 4     y = 4x - 4",
+      "visual": "derivative",
+      "stage": 4,
+      "values": [2]
+    },
+    {
+      "title": "Generalize the derivative",
+      "narration": "At any x, the difference quotient becomes two x plus h. The derivative of x squared is therefore two x. At three, the slope is six. This illustrates the power rule for differentiation.",
+      "equation": "d(xⁿ)/dx = nxⁿ⁻¹     f'(x) = 2x",
+      "visual": "derivative",
+      "stage": 5,
+      "values": [3]
+    },
+    {
+      "title": "Accumulate with thin rectangles",
+      "narration": "To accumulate area under x squared from zero to two, add thin rectangle areas: height times width. As the widths approach zero, the sums approach a definite integral. Here, the nonnegative curve makes signed area ordinary area.",
+      "equation": "A = ∫₀² x² dx = lim Σ f(x_i)Δx",
+      "visual": "integral",
+      "stage": 1,
+      "values": [2]
+    },
+    {
+      "title": "Use an antiderivative",
+      "narration": "An antiderivative is x cubed divided by three: differentiating it returns x squared. Subtract its value at zero from its value at two. The definite integral is eight thirds, in square units.",
+      "equation": "F(x) = x³/3     F(2) - F(0) = 8/3",
+      "visual": "integral",
+      "stage": 2,
+      "values": [2]
+    },
+    {
+      "title": "The fundamental theorem",
+      "narration": "For a continuous function, the fundamental theorem says that differentiating its accumulated integral returns the function. Conversely, a definite integral equals the change in an antiderivative. This connection lets us calculate accumulation using differentiation.",
+      "equation": "A(x) = ∫₀ˣ f(t)dt     A'(x) = f(x)",
+      "visual": "integral",
+      "stage": 3,
+      "values": [2]
+    },
+    {
+      "title": "Check what each answer means",
+      "narration": "For x squared, the derivative at three is six: a local rate, not an area. The integral from zero to two is eight thirds: accumulation over an interval. Identify the question before choosing your calculation.",
+      "equation": "Local rate: f'(3) = 6     Accumulation: ∫₀² x² dx = 8/3",
+      "visual": "derivative",
+      "stage": 5,
+      "values": [3]
+    }
+  ]
+}

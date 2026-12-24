@@ -7,6 +7,30 @@ an unrequested quality downgrade.
 
 ## Select the shortest valid route
 
+Separate production from development. A routine video request does not require
+reading runtime sources, scanning project history, running the full test suite,
+rebuilding the Skill ZIP or rendering again after a successful inspection.
+Time the host workflow from request to delivery as well as the CLI command.
+Neither render time nor CLI time includes earlier host reasoning or upload review.
+
+For no-presenter lessons, omit portraits, landmark measurement and lip analysis.
+Narration remains enabled. For speaking presenters, reuse a reviewed matte and
+landmarks for the same source hash; analyze each unique narration clip once.
+Two alignment workers run concurrently, each with two recognizer threads.
+The audio envelope is cached by content hash. New projects embed validated
+mouth tracks bound to audio hashes, wording and timeline; layout-only replay
+does not need a recognizer. Changed inputs invalidate the saved motion.
+
+The built-in `circle_area` world covers radius, 48-sector rearrangement,
+the limiting rectangle and a radius-three example. `--topic "circle area"`
+selects reviewed English or Mandarin scripts for elementary/middle audiences.
+It needs no planning, translation or image call for those languages.
+Other topics still use their existing typed world or bounded planner route.
+
+Reuse bound provider evidence from `verify-provider` or an explicit profile.
+Do not rerun all four provider probes for every video. A changed model, endpoint
+or credential binding requires fresh evidence; configuration alone never passes.
+
 1. Resolve audience, language, duration and appearance once. Load only the
    references needed for this input. Do not paste repository listings, complete
    source files, historical logs or unrelated schemas into model prompts.
@@ -49,8 +73,15 @@ an unrequested quality downgrade.
 The portable planner removes generated schema display titles and uses compact
 JSON. It retains field names, types, bounds, enums, required fields and defaults.
 Optional reply fields that equal defaults may be omitted; complete narration,
-answers and equality checks must remain. Existing successful planning cache
-identities remain valid after this prompt-format optimization.
+answers and equality checks must remain. Before Pydantic validation, a
+deterministic normalizer extracts one JSON object from a fence or surrounding
+prose, removes trailing commas, coerces schema-declared numeric strings, and
+drops harmless unknown fields while recording the changes in
+`response_normalization`. Missing required content still fails without a new
+model call; raw replies remain cached for inspection. This avoids extra repair
+rounds when switching host models without weakening teaching-content checks.
+Existing successful planning cache identities remain valid after this
+prompt-format optimization.
 
 ## Measure honestly
 

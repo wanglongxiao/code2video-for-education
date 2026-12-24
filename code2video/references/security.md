@@ -18,12 +18,11 @@ The provider template contains empty credential fields.
   request or job ID. HTTP transport exceptions are sanitized by the adapter.
 - Harness request/response files carry teaching content and asset receipts,
   not authentication settings. A connected host tool owns its own credentials.
-- The optional original-project backend must be selected explicitly. It is
-  not loaded by auto, Harness or compatible-API operation.
+- Only the portable Harness bridge and direct HTTP adapters are shipped.
 
 No AK/SK, account keychain, cloud storage, refresh service or vendor SDK is
-required for portable generation. An optional adapter may use caller-provided
-credentials only within its explicitly selected service.
+required for portable generation. Each HTTP transport uses only its configured
+credential family.
 
 ## Before sharing a modified Skill
 

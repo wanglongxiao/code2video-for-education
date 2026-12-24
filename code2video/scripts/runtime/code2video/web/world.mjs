@@ -1,6 +1,7 @@
 /* Deterministic dimensional teaching worlds; no external media or services. */
 import * as THREE from "/three.mjs";
 import {buildMath} from "/mathematics.mjs";
+import {circleArea} from "/circle.mjs";
 import {digestiveModel} from "/digestion.mjs";
 import {farm} from "/farm.mjs";
 import {articulation, presenterRig} from "/presenter.mjs";
@@ -470,6 +471,10 @@ function mathematics(index) {
   return buildMath({THREE, cfg, base, mesh, material, rod, label, V, ease, mix,
     frameCamera, getCamera: () => camera, getScene: () => scene}, index);
 }
+function circle_area(index) {
+  return circleArea({THREE, cfg, base, mesh, material, rod, label, V, ease,
+    getCamera: () => camera, getScene: () => scene}, index);
+}
 function processWorld(index) {
   base();
   const s = cfg.lesson.scenes[index];
@@ -565,7 +570,9 @@ function overlay(index, elapsed, duration) {
   if (content.equation) {
     ctx.font = `500 ${31 * factor}px Arial, "Hiragino Sans GB", sans-serif`;
     ctx.textAlign = "center"; ctx.fillStyle = "#ffe5af";
-    ctx.fillText(content.equation, w / 2, h - 128 * factor, w - 80 * factor);
+    const side = cfg.world === "circle_area" && cast.length;
+    ctx.fillText(content.equation, side ? w*.675 : w/2, h - 128 * factor,
+      side ? w*.58 : w-80*factor);
   }
   const parts = chunks(content.narration);
   const q = clamp((elapsed - .35) / Math.max(.1, duration - .8)) * parts.reduce((s, v) => s + v.length, 0);
@@ -610,7 +617,7 @@ window.frameAt = t => {
       ["continental_drift", "oxidation"].includes(content.visual) ? "process" : "mathematics";
     const digestion=i=>{base();return digestiveModel(THREE,scene,camera,cfg,i)};
     const farm_count=i=>{base();return farm(THREE,scene,camera,cfg,i)};
-    updateWorld = ({geometry, gravitation, tectonics, objects, concept, mathematics,digestion,farm_count,
+    updateWorld = ({geometry, gravitation, tectonics, objects, concept, mathematics,digestion,farm_count,circle_area,
       process: processWorld})[route](index);
   }
   const p = clamp((elapsed - .35) / Math.max(.1, duration - .8));
@@ -640,7 +647,7 @@ window.frameAt = t => {
     ctx.save(); ctx.shadowColor="rgba(0,0,0,.32)"; ctx.shadowBlur=h*.009;
     const track=cfg.media?.voice?.tracks[index];
     const speechProgress=track?clamp((t-track.start)/(track.end-track.start)):p;
-    ctx.shadowOffsetY=h*.006;ctx.drawImage(rig?rig(opening,pose.width,t,p,index,!!track&&t>=track.start&&t<track.end,direction,speechProgress):image,x,y+(rig?0:Math.sin(t*2)*h*.003),cw,ch);ctx.restore();
+    ctx.shadowOffsetY=h*.006;ctx.drawImage(rig?rig(opening,pose.width,t,p,index,!!track&&t>=track.start&&t<track.end,direction,speechProgress,pose.round):image,x,y+(rig?0:Math.sin(t*2)*h*.003),cw,ch);ctx.restore();
   }
   if (beat) {
     ctx.save(); ctx.globalCompositeOperation="soft-light"; ctx.fillStyle=beat.color;
@@ -666,6 +673,7 @@ window.frameAt = t => {
   return {jpeg: output.toDataURL("image/jpeg", .94).split(",")[1],
     state: {scene: index, shot: renderedShot, reference_beat: bi,
       character: cast.length ? (cfg.lesson.scenes[index].acting?.pose ?? index % cast.length) : null, mouth_open: Math.round(opening*1000)/1000,
+      mouth_width: Math.round(pose.width*1000)/1000, mouth_round: Math.round(pose.round*1000)/1000,
       viseme:pose.shape,
       background: places.length ? index % places.length : null, ...modelState}};
 };

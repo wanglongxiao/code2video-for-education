@@ -150,14 +150,10 @@ def prepare(lesson: Lesson, options: VideoOptions, cache: MediaCache, layout=Non
         from .speech import select_engine
         engine = cast[0]["engine"] if cast else select_engine(options, settings=cache.service.settings)
     if engine == "seed-speech":
-        legacy_speech = getattr(cache.service.settings, "backend", "byteplus") == "byteplus"
         configured = cache.service.settings.get("SPEECH_TTS_SPEAKER")
         speaker = cast[0]["speaker"] if cast else options.speaker or configured
         if not speaker:
             raise ValueError("Configure a Seed-Speech speaker before generation.")
-        if legacy_speech and ((cast and any(r["speaker"] != configured for r in cast)) or speaker != configured or
-                              options.resource != cache.service.settings.get("SPEECH_TTS_RESOURCE_ID")):
-            raise ValueError("Pipeline speaker/resource must match this service's explicit configuration.")
     else:
         speaker = None
     needs_media=engine!="off" or not world and not reuse
@@ -175,7 +171,7 @@ def prepare(lesson: Lesson, options: VideoOptions, cache: MediaCache, layout=Non
             identity = {"speaker": speaker, "resource": options.resource,
                         "model": cache.service.settings.get("CODE2VIDEO_TTS_MODEL"),
                         "protocol": cache.service.settings.get("CODE2VIDEO_SPEECH_PROTOCOL"),
-                        "backend": getattr(cache.service.settings, "backend", "byteplus"),
+                        "backend": cache.service.settings.backend,
                         "base_url": cache.service.settings.get("CODE2VIDEO_SPEECH_BASE_URL") or
                                     cache.service.settings.get("SPEECH_BASE_URL") or
                                     cache.service.settings.get("CODE2VIDEO_BASE_URL") or
@@ -189,15 +185,16 @@ def prepare(lesson: Lesson, options: VideoOptions, cache: MediaCache, layout=Non
                 speech_futures.append(workers.submit(cache.get,"speech.tts",scene.narration,
                     options={**speech_options,"speaker":chosen},identity={**identity,"speaker":chosen}))
         elif engine == "seed-audio":
+            from .casting import voice_instruction
             identity = {"model": cache.service.settings.get("AUDIO_ENDPOINT"),
-                        "backend": getattr(cache.service.settings, "backend", "byteplus"),
+                        "backend": cache.service.settings.backend,
                         "base_url": cache.service.settings.get("CODE2VIDEO_BASE_URL") or
                                     cache.service.settings.get("OPENAI_BASE_URL") or
                                     cache.service.settings.get("MODELARK_BASE_URL"),
                         "language": options.language}
             speech_futures = [workers.submit(cache.get, "modelark.audio",
                 f"Read the following text verbatim in {LANGUAGES[options.language]}. "
-                + (f"Use a {scene_cast[i]['voice']} teaching voice. " if cast else "")
+                + (voice_instruction(scene_cast[i]) if cast else "")
                 +
                 "Use clear teaching narration only, without music, sound effects or added words.\n"
                 + scene.narration, identity=identity) for i,scene in enumerate(lesson.scenes)]
@@ -380,6 +377,8 @@ def render(prepared: dict, root: Path, output_root: Path):
 def finish_render(prepared, root, directory, silent, diagnostics, started,
                   encode_seconds, renderer_stats, previews, delivered_artwork):
     """Shared full decode, complete speech, acoustic checks and delivery receipts."""
+    from .casting import validate_presenter_speech
+    validate_presenter_speech(prepared)
     lesson = Lesson.model_validate(prepared["lesson"])
     options = VideoOptions.model_validate(prepared["options"])
     width, height = options.dimensions()
@@ -427,6 +426,7 @@ def finish_render(prepared, root, directory, silent, diagnostics, started,
                                       "planning_seconds", 0),
                                   "localization": prepared.get("localization_seconds", 0),
                                   "media_preparation": prepared.get("media_prepare_seconds", 0),
+                                  "presenter_alignment": prepared.get("presenter_alignment_seconds", 0),
                                   "frame_render_and_encode": round(encode_seconds, 4),
                                   "audio_mix": round(mix_seconds, 4),
                                   "media_verification": round(verify_seconds, 4)},
@@ -438,6 +438,9 @@ def finish_render(prepared, root, directory, silent, diagnostics, started,
     from .metrics import usage_summary
     manifest["media_usage"] = usage_summary(prepared)
     from .delivery.project import write_project
+    persist_started = time.monotonic()
     write_project(prepared,root,directory)
+    manifest["phase_seconds"]["project_persistence"] = round(time.monotonic()-persist_started, 4)
+    manifest["render_seconds"] = round(time.monotonic()-started, 4)
     (directory / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False))
     return {"directory": str(directory), "video": str(final), "manifest": str(directory / "manifest.json")}

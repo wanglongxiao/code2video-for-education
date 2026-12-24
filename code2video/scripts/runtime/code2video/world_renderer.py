@@ -27,6 +27,8 @@ def spatial_runtime():
 
 def render_world(prepared, root, output_root):
     from .pipeline import run_process, finish_render
+    from .casting import validate_presenter_speech
+    validate_presenter_speech(prepared)
     node, browser, dependencies = spatial_runtime()
     started = time.monotonic()
     root, output_root = Path(root).resolve(), Path(output_root).resolve()
@@ -54,6 +56,7 @@ def render_world(prepared, root, output_root):
     request_path = diagnostics / "render-input.json"
     from .locale_data import catalog
     request["labels"] = catalog().get(lesson.language, {}).get("labels", {})
+    alignment_seconds = 0
     if prepared.get("production_media"):
         from .visuals.uploads import render_media
         request["media"] = render_media(root, prepared["production_media"])
@@ -63,7 +66,10 @@ def render_world(prepared, root, output_root):
             request["media"]["mouths"] = [landmark_triplet(actor["mouth"], actor["size"]) for actor in cast]
             from .visuals.performance import performance_map
             request["media"]["performance"] = [performance_map(actor["performance"]) if actor.get("performance") else None for actor in cast]
+            alignment_started = time.monotonic()
             request["media"]["voice"] = speech_motion(prepared, root, aligned=True)
+            alignment_seconds = time.monotonic() - alignment_started
+    prepared["presenter_alignment_seconds"] = round(alignment_seconds, 4)
     request_path.write_text(json.dumps(request, ensure_ascii=False))
     encode_start = time.monotonic()
     try:

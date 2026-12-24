@@ -2,13 +2,14 @@
 
 Before generation, inspect the coding LLM, shell/runtime and installation
 policy. Python 3.11+, FFmpeg/ffprobe, Node 20+ and Chrome/Chromium support the
-spatial renderer; speaking portraits also need Rhubarb. Report installed
+spatial renderer; newly aligned speaking portraits also need Rhubarb. Saved
+validated motion can replay without it. Report installed
 tools separately from permission to install packages. A package manager on
 PATH is not proof of permission or network access.
 
-The recommended host model is `deepseek-v4-1-flash-261214`, reasoning `high`.
-User-selected alternatives are supported. The Skill reports that recommendation
-but cannot change host settings. All its own code and instructions are English.
+Keep the caller's active host model. Capability checks concern actual tool
+access, not a required model family. Internal API requests have separately
+configurable model defaults. All Skill code and instructions are English.
 
 ```bash
 python3 "$SKILL_DIR/scripts/run.py" preflight --for generate

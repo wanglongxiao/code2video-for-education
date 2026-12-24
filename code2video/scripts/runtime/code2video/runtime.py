@@ -170,8 +170,8 @@ def load_settings(*, root=PROJECT_ROOT, mode="offline", overrides=None):
                 values["CODE2VIDEO_BASE_URL"] = values[url_key]
                 values["CODE2VIDEO_API_KEY"] = values.get(key_name, "")
                 break
-    if backend not in {"harness", "openai", "byteplus"}:
-        raise ValueError("CODE2VIDEO_BACKEND must be harness, openai, byteplus or auto.")
+    if backend not in {"harness", "openai"}:
+        raise ValueError("CODE2VIDEO_BACKEND must be harness, openai or auto.")
     if mode not in {"live", "offline"}:
         raise ValueError("Mode must be live or offline.")
     values["SPEECH_TTS_SPEAKER"] = (values.get("CODE2VIDEO_TTS_VOICE") or
@@ -228,13 +228,6 @@ def measure(settings, path, kind):
 
 
 def CommandService(settings):
-    if settings.backend == "byteplus":
-        try:
-            from .adapters.byteplus import BytePlusAdapter
-            return BytePlusAdapter(settings)
-        except ImportError as error:
-            raise RuntimeError("BytePlus compatibility needs the optional original project; "
-                               "select harness or openai in a standalone installation.") from error
     from .adapters.portable import PortableService
     return PortableService(settings)
 
@@ -244,7 +237,7 @@ def provider_identity(service, kind):
     settings = service.settings
     return {"model": settings.get({"image": "IMAGE_ENDPOINT", "text": "LLM_ENDPOINT",
                                  "vision": "VLM_ENDPOINT"}[kind]),
-            "backend": getattr(settings, "backend", "byteplus"),
+            "backend": settings.backend,
             "base_url": settings.get("CODE2VIDEO_IMAGE_BASE_URL") if kind == "image" else
                         settings.get("CODE2VIDEO_BASE_URL"),
             "fallback_base_url": settings.get("OPENAI_BASE_URL") or settings.get("MODELARK_BASE_URL"),

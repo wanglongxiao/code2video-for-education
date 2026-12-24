@@ -35,6 +35,13 @@ after audio measurement. Too little speech for a 30-second clip or too much for
 300 seconds requires a script revision. Explicit durations also reject gaps
 above three seconds rather than silently changing the requested duration.
 
+Presenter CLI flags are separate from VideoOptions: repeat `--presenter-voice`
+(masculine, feminine, neutral) for each speaking portrait. Optional
+`--presenter-age` accepts child, teen, young-adult, adult or older-adult and
+must cover every presenter when supplied. Omission uses adult narration.
+These are reviewed performance directions, not identity or precise age claims.
+Both directions participate in speech caching and saved-project compatibility.
+
 | Code | Language | Code | Language |
 | --- | --- | --- | --- |
 | zh | Chinese | ja | Japanese |

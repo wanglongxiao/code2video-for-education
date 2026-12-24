@@ -10,21 +10,34 @@ export function aperture(voice, scene, time) {
   return ((a+(b-a)*(pos-k))/255)*clamp((time-track.start)/.045)*clamp((track.end-time)/.07);
 }
 
-// Relative jaw opening and width for the recognizer's nine mouth shapes.
-const poses={A:[0,1],B:[.16,1],C:[.51,1.04],D:[1,1],E:[.52,.74],F:[.28,.56],
-             G:[.12,.92],H:[.37,.94],X:[0,1]};
+// [relative jaw opening, lip width, rounding] for nine recognizer mouth shapes.
+const poses={A:[0,.98,.08],B:[.13,.98,.12],C:[.48,1.02,.15],D:[.95,.94,.08],
+             E:[.46,.72,.62],F:[.21,.55,.90],G:[.055,.92,.22],H:[.30,.90,.20],X:[0,1,0]};
+const smooth = x => { const a=clamp(x); return a*a*(3-2*a); };
+const blend = (a,b,f) => a.map((value,i)=>value+(b[i]-value)*f);
 export function articulation(voice,scene,t) {
   const track=voice?.tracks[scene], energy=aperture(voice,scene,t), cues=track?.cues;
-  if(!cues?.length || t<=track.start || t>=track.end) return {open:energy,width:1,shape:"X"};
+  const rest={open:energy,width:1,round:0,shape:"X"};
+  if(!cues?.length || t<=track.start || t>=track.end) return rest;
   const local=t-track.start, i=cues.findIndex(c=>local<c[1]);
-  if(i<0 || local<cues[i][0])return {open:0,width:1,shape:"X"};
-  const [start,end,shape]=cues[i], pose=poses[shape];
-  const span=Math.min(.035,(end-start)*.4);
-  const atStart=local-start<span, atEnd=end-local<span;
-  const other=atStart?poses[cues[i-1]?.[2]||"X"]:atEnd?poses[cues[i+1]?.[2]||"X"]:pose;
-  const f=(atStart||atEnd)?.5*(1-Math.sin(Math.min(local-start,end-local)/span*Math.PI/2)):0;
-  const jaw=(pose[0]+(other[0]-pose[0])*f)*(.48+.52*energy);
-  return {open:jaw*Math.min(1,energy*9),width:pose[1]+(other[1]-pose[1])*f,shape};
+  if(i<0 || local<cues[i][0])return {open:0,width:1,round:0,shape:"X"};
+  const [start,end,shape]=cues[i], base=poses[shape]||poses.X;
+  const length=Math.max(.001,end-start);
+  // Anticipatory coarticulation spans about three output frames at 24 fps.
+  // Short cues overlap both ramps instead of snapping open and closed.
+  const lead=Math.min(.060,Math.max(.030,length*.65)), release=Math.min(.065,Math.max(.035,length*.65));
+  const previous=i>0&&Math.abs(cues[i-1][1]-start)<.001?poses[cues[i-1][2]]:null;
+  const following=i+1<cues.length&&Math.abs(cues[i+1][0]-end)<.001?poses[cues[i+1][2]]:null;
+  let pose=base.slice();
+  if(previous && local-start<lead){
+    pose=blend(previous,pose,.5+.5*smooth((local-start)/lead));
+  }
+  if(following && end-local<release){
+    pose=blend(pose,following,.5*(1-smooth((end-local)/release)));
+  }
+  const voiced=clamp(energy*11), jaw=pose[0]*(.46+.54*energy)*voiced;
+  return {open:jaw<.012?0:jaw,width:1+(pose[1]-1)*(.70+.30*clamp(energy*1.5)),
+          round:pose[2],shape};
 }
 
 export function presenterRig(image, marks, drawSize) {
@@ -64,16 +77,19 @@ export function presenterRig(image, marks, drawSize) {
     const step=j+1<ph?4*pw:0;
     return (1-fy)*(src[a+c]*(1-fx)+src[b+c]*fx)+fy*(src[a+step+c]*(1-fx)+src[b+step+c]*fx);
   }
-  return (open,spread=1) => {
+  return (open,spread=1,round=0) => {
     if(open < .008) {
       ctx.putImageData(rest,left,top);
       return canvas;
     }
+    const rounding=clamp(round), effectiveSpread=spread*(1-.18*rounding*open);
+    const profile=.82+.70*rounding, upperShare=.25-.05*rounding;
     dst.set(src);
     for(const [x,y,v,radius,taper] of points) {
       const u=((left+x-x0)*ex+(top+y-y0)*ey)/width;
-      const adjusted=(u-.5)/spread+.5;
-      const gap=width*.245*open*(adjusted>0&&adjusted<1?Math.sin(Math.PI*adjusted)**.82:0), upper=-gap*.24, lower=gap*.76;
+      const adjusted=(u-.5)/effectiveSpread+.5;
+      const gap=width*.25*open*(adjusted>0&&adjusted<1?Math.sin(Math.PI*adjusted)**profile:0);
+      const upper=-gap*upperShare, lower=gap+upper;
       const offset=v<0?upper:lower;
       const inside=v>upper && v<lower;
       const shift=inside ? v : offset*(1-clamp((Math.abs(v)-Math.abs(offset))/(radius-Math.abs(offset))))**2;

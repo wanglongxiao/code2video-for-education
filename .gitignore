@@ -20,3 +20,11 @@ media-output/
 .screenshots/
 *.log
 code2video-v*.zip
+.trae/
+.agents/
+.vscode/
+.idea/
+*.zip.tmp
+capabilities*.json
+*.pem
+*.key

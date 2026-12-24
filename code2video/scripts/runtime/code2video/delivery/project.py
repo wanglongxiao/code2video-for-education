@@ -40,7 +40,8 @@ def write_project(prepared, root, directory):
         "`prepared.json` only after checking narration and timing. Reuse the original audio for layout edits:\n\n"
         "```bash\ncode2video render --prepared /path/to/this-project/prepared.json --output /path/to/new-output\n```\n\n"
         "Every asset is checked by SHA-256. No model calls are required. Runtime dependencies and the Skill "
-        "are installed separately; speaking portraits still need Rhubarb. For changed wording, generate "
+        "are installed separately. Saved, validated presenter motion replays without Rhubarb; "
+        "changed narration or timing requires fresh alignment. For changed wording, generate "
         "from `lesson.json` and `options.json` to synthesize only changed segments.\n")
 
 
